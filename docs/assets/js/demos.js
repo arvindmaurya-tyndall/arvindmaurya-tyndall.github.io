@@ -189,278 +189,334 @@
   function gauss() { var u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
   function mono(g, s, px) { g.font = (px * s) + "px PlexMono, monospace"; }
 
-  /* Vortex shedding flowmeter: two sensors on one detector, autocorrelation of the sum */
+  /* Vortex shedding flowmeter, following the dual-probe setup: trapezoidal bluff body, two SMF-PCF-SMF probes across the pipe,
+     one source and one detector, ITS from the first zero crossing of the autocorrelation, vc = L / ITS */
   Demos.vortex = function (box, reduce) {
-    box.classList.add("tall");
-    var st = setup(box, "A bluff body sheds a vortex street past two fibre sensors read by one detector; the autocorrelation of the summed signal gives the shedding frequency and the convection velocity");
-    var U = 0.6, vo = readout(st);
-    slider(st, "Flow velocity", 0.3, 2, 0.01, U, function (x) { return x.toFixed(2) + " m/s"; }, function (x) { U = x; });
-    note(box, "Illustration. A bluff body sheds vortices at f = St·U/d. Two fibre sensors downstream share one source and one detector, so their signals add. The autocorrelation of the sum oscillates at the shedding period and shows a second peak at the transit time τ between the sensors, which gives the convection velocity vc = L/τ.");
-    var Dp = 23.6, d = 5.9, St = 0.2, Ls = 50, xb = 14, x1 = 40, KV = 1 / 40, fs = 2000, nu = 1e-6;
-    var RB = 1024, sh = new Float32Array(RB), tb = new Float32Array(RB), wp = 0, ph = 0, tbs = 0;
-    var CB = 4096, comb = new Float32Array(CB), cp = 0, filled = 0, R = new Float32Array(501), est = { T: 0, tau: 0 }, frames = 0;
-    var vort = [], parts = [], phv = 0, sign = 1, lastT = 0;
-    function vc() { return 0.88 * U; }
+    box.classList.add("tall", "xtall");
+    var st = setup(box, "Vortices shed by a trapezoidal bluff body load two metal-encapsulated fibre probes across the pipe; the summed wavelength shift is autocorrelated to give the integral time scale and the convection velocity");
+    var U = 0.76, vo = readout(st);
+    slider(st, "Flow velocity", 0.29, 1.97, 0.01, U, function (x) { return x.toFixed(2) + " m/s · " + (x * Math.PI * 0.0118 * 0.0118 * 3600).toFixed(2) + " m³/h"; }, function (x) { U = x; });
+    note(box, "Illustration of the dual-probe vortex flowmeter (Maurya et al., IEEE Trans. Instrum. Meas. 72, 7006408, 2023). A 6 mm trapezoidal bluff body sheds vortices in a 23.6 mm pipe. Two metal-encapsulated SMF-PCF-SMF needle probes stand across the pipe 6 mm and 21 mm downstream. Each passing vortex loads the probe, which moves by nanometres to microns, and the strain shifts the interference spectrum. One source and one detector record the summed wavelength shift. The first zero crossing of its autocorrelation gives the integral time scale (ITS), and vc = L/ITS with L = 15 mm. The colour map is a simplified vorticity picture, not a CFD result.");
+    var Dp = 23.6, d = 6, Lb = 4.5, xf0 = 9, xr = xf0 + Lb, xp1 = xr + 6, Ls = 15, xp2 = xp1 + Ls, XL = 75, St = 0.285, KV = 1 / 40, fs = 4000, nu = 1e-6;
+    function vc() { return 0.95 * U; }
+    function freq() { return St * U / (d / 1000); }
+    function amp() { return Math.max(0.5, 22.4 * U - 6.2); } // pm, from the reported amplitude-velocity slope
+    // ---- signal at the detector (real time) ----
+    var RB = 2048, sh = new Float32Array(RB), wp = 0, ph = 0;
+    var CB = 6000, comb = new Float32Array(CB), cp = 0, filled = 0, NL = 400, R = new Float32Array(NL + 1), est = { t0: 0, its: 0 }, frames = 0, dlam = 0;
     function sample() {
-      var f = St * U / (d / 1000);
+      var f = freq();
       ph += 2 * Math.PI * f / fs + Math.sqrt(0.3 * f / fs) * gauss();
-      tbs = 0.6 * tbs + 0.52 * gauss();
-      wp = (wp + 1) % RB; sh[wp] = Math.sin(ph); tb[wp] = tbs;
-      var d1 = Math.round((x1 - xb) / 1000 / vc() * fs), d2 = d1 + Math.round(Ls / 1000 / vc() * fs);
-      var a = (wp - d1 + RB * 2) % RB, b = (wp - d2 + RB * 2) % RB;
-      var s1 = sh[a] + tb[a], s2 = 0.8 * (sh[b] + 0.8 * tb[b]) + 0.35 * gauss();
-      comb[cp] = s1 + s2 + 0.25 * gauss(); cp = (cp + 1) % CB; filled = Math.min(CB, filled + 1);
+      wp = (wp + 1) % RB; sh[wp] = Math.sin(ph);
+      var d1 = Math.round(6 / 1000 / vc() * fs), d2 = d1 + Math.round(Ls / 1000 / vc() * fs), A = amp();
+      var s1 = A * sh[(wp - d1 + RB * 4) % RB] + (0.35 + 0.08 * A) * gauss();
+      var s2 = 0.92 * A * sh[(wp - d2 + RB * 4) % RB] + (0.35 + 0.08 * A) * gauss();
+      dlam = s1 + s2; comb[cp] = dlam; cp = (cp + 1) % CB; filled = Math.min(CB, filled + 1);
     }
     function acf() {
       var n = filled, x = new Float32Array(n), m = 0, i, l;
       for (i = 0; i < n; i++) { x[i] = comb[(cp - n + i + CB * 2) % CB]; m += x[i]; }
-      m /= n; for (i = 0; i < n; i++) x[i] -= m;
-      var maxL = Math.min(500, n - 1), r0 = 0;
-      for (i = 0; i < n; i++) r0 += x[i] * x[i];
-      for (l = 0; l <= maxL; l++) { var acc = 0; for (i = 0; i + l < n; i++) acc += x[i] * x[i + l]; R[l] = acc / (r0 || 1); }
-      // shedding period: first maximum after the first zero crossing
-      var Rs = new Float32Array(maxL + 1), hw = 6;
-      for (l = 0; l <= maxL; l++) { var a = 0, c = 0; for (var k2 = l - hw; k2 <= l + hw; k2++) if (k2 >= 0 && k2 <= maxL) { a += R[k2]; c++; } Rs[l] = a / c; }
-      var z = 1; while (z < maxL && Rs[z] > 0) z++;
-      var z2 = z; while (z2 < maxL && Rs[z2] <= 0) z2++;
-      var pk = z2, z3 = z2; while (z3 < maxL && Rs[z3] > 0) { if (Rs[z3] > Rs[pk]) pk = z3; z3++; }
-      est.T = pk / fs;
-      // transit time: sharp secondary peak after removing the slow oscillation
-      var best = -1, bl = 0, w = 8;
-      for (l = 12; l <= maxL - w; l++) {
-        var sm = 0; for (var k = -w; k <= w; k++) if (k) sm += R[l + k];
-        var hp = R[l] - sm / (2 * w);
-        if (hp > best) { best = hp; bl = l; }
-      }
-      est.tau = bl / fs;
+      m /= n; var r0 = 0; for (i = 0; i < n; i++) { x[i] -= m; r0 += x[i] * x[i]; }
+      for (l = 0; l <= NL; l++) { var acc = 0; for (i = 0; i + l < n; i++) acc += x[i] * x[i + l]; R[l] = acc / (r0 || 1) * n / (n - l); }
+      var Rs = new Float32Array(NL + 1), hw = 3;
+      for (l = 0; l <= NL; l++) { var a = 0, c = 0; for (var k = l - hw; k <= l + hw; k++) if (k >= 0 && k <= NL) { a += R[k]; c++; } Rs[l] = a / c; }
+      var zc = []; for (l = 1; l <= NL && zc.length < 2; l++) if ((Rs[l - 1] > 0) !== (Rs[l] > 0)) zc.push((l - 1) + Rs[l - 1] / (Rs[l - 1] - Rs[l]));
+      if (zc.length === 2) { est.t0 = zc[0] / fs; est.its = (zc[0] + (zc[1] - zc[0])) / fs; est.f = fs / (2 * (zc[1] - zc[0])); }
     }
-    function seedParts() { parts = []; for (var i = 0; i < 150; i++) parts.push({ x: Math.random() * 125, y: (Math.random() - 0.5) * Dp * 0.92 }); }
-    seedParts();
-    function stepVisual(dt) {
-      var f = St * U / (d / 1000), vcv = vc() * 1000 * KV, Uv = U * 1000 * KV;
-      phv += f * KV * dt * 2;
-      while (phv >= 1) { phv -= 1; sign = -sign; vort.push({ x: xb + d * 1.1, y: sign * 0.15 * Dp, s: sign, age: 0 }); }
-      vort.forEach(function (v) { v.x += vcv * dt; v.age += dt; });
-      vort = vort.filter(function (v) { return v.x < 135; });
-      parts.forEach(function (p) {
-        var yy = 2 * p.y / Dp, u = Uv * (1 - Math.pow(Math.abs(yy), 8)), w = 0;
-        if (p.x > xb - d && p.x < xb + 3 * d && Math.abs(p.y) < d * 0.9) u *= 0.25;
-        vort.forEach(function (v) {
-          var rc = Math.min(0.08 * Dp + v.age * 0.4, 0.13 * Dp), dx = p.x - v.x, dy = p.y - v.y, r2 = dx * dx + dy * dy + 1e-3;
-          var G = 2 * Math.PI * rc * 1.1 * Uv, q = G / (2 * Math.PI * r2) * (1 - Math.exp(-r2 / (rc * rc)));
-          u += -q * dy * v.s; w += q * dx * v.s;
-        });
-        p.vx = u; p.vy = w; p.x += u * dt; p.y += w * dt;
-        if (Math.abs(p.y) > Dp * 0.48) p.y = Math.sign(p.y) * Dp * 0.48;
-        if (p.x > xb - d * 0.5 && p.x < xb + d * 0.5 && Math.abs(p.y) < d / 2) p.y = Math.sign(p.y || 1) * d * 0.55;
-        if (p.x > 125) { p.x = Math.random() * 6; p.y = (Math.random() - 0.5) * Dp * 0.92; }
+    // ---- simplified wake (slow motion) ----
+    var vort = [], phv = 0, side = 1, lastT = 0, defl = [0, 0];
+    var NX = 200, NY = 64, off = document.createElement("canvas"); off.width = NX; off.height = NY;
+    var octx = off.getContext("2d"), img = octx.createImageData(NX, NY), lut = [];
+    (function () {
+      var stops = [[0, [8, 18, 52]], [0.12, [20, 50, 150]], [0.3, [30, 120, 230]], [0.45, [40, 200, 230]], [0.6, [90, 220, 120]], [0.75, [230, 230, 60]], [0.88, [245, 140, 40]], [1, [225, 40, 30]]];
+      for (var k = 0; k < 256; k++) { var u = k / 255, j2 = 0; while (j2 < stops.length - 2 && u > stops[j2 + 1][0]) j2++; var a = stops[j2], b = stops[j2 + 1], f2 = (u - a[0]) / (b[0] - a[0]); lut.push([0, 1, 2].map(function (c) { return Math.round(a[1][c] + (b[1][c] - a[1][c]) * f2); })); }
+    })();
+    function stepWake(dt) {
+      var fv = freq() * KV, vcv = vc() * 1000 * KV;
+      phv += 2 * fv * dt;
+      while (phv >= 1) { phv -= 1; vort.push({ x: xr + 3, y: side * d * 0.32, s: side, age: 0 }); side = -side; }
+      vort.forEach(function (v) { v.x += vcv * dt * Math.min(1, 0.35 + v.age * 0.9); v.age += dt; v.y += (v.s * 0.12 * Dp - v.y) * Math.min(1, dt * 0.8); });
+      vort = vort.filter(function (v) { return v.x < XL + 6; });
+      [xp1, xp2].forEach(function (xp, k) {
+        var q = 0; vort.forEach(function (v) { var rc = 1.8 + Math.min(2, v.age * 0.6); q += -v.s * Math.exp(-Math.pow((v.x - xp) / (rc + 1.2), 2)) * Math.exp(-v.age / 9); });
+        defl[k] += (q - defl[k]) * Math.min(1, dt * 10);
       });
     }
-    if (reduce) { for (var q = 0; q < CB + 200; q++) sample(); for (q = 0; q < 900; q++) stepVisual(0.02); acf(); }
+    function blobs() {
+      var b = [], grow = phv;
+      // shed vortices: a core plus a rolled-up spiral arm, decaying downstream
+      vort.forEach(function (v, n) {
+        var rc = 1.6 + Math.min(1.8, v.age * 0.5), G = Math.exp(-v.age / 9);
+        b.push({ x: v.x, y: v.y, r: rc * 0.55, g: 1.15 * G });
+        for (var k = 0; k < 16; k++) {
+          var th = k / 16 * 3.4 * Math.PI, rr = rc * (0.35 + 0.75 * k / 16), a = -v.s * (th + v.age * 1.4) + (v.s > 0 ? Math.PI : 0);
+          b.push({ x: v.x + rr * Math.cos(a), y: v.y + rr * Math.sin(a) * 0.8, r: 0.6, g: G * (0.75 - 0.35 * k / 16) });
+        }
+        // braid: thin stretched sheet towards the previous vortex of opposite sign
+        var pv = vort[n - 1];
+        if (pv) for (var m = 1; m < 14; m++) { var u = m / 14; b.push({ x: v.x + (pv.x - v.x) * u, y: v.y + (pv.y - v.y) * u, r: 0.6, g: 0.22 * G }); }
+      });
+      // forming vortex and the two separated shear layers
+      var fx = xr + 1 + 2 * grow, fy = side * d * (0.42 - 0.1 * grow);
+      b.push({ x: fx, y: fy, r: 1 + 0.7 * grow, g: 0.6 + 0.5 * grow });
+      [1, -1].forEach(function (sg) {
+        var tx = sg === side ? fx : xr + 2.5, ty = sg === side ? fy : sg * d * 0.5;
+        for (var k = 0; k <= 10; k++) { var u = k / 10; b.push({ x: xr + (tx - xr) * u, y: sg * d * 0.5 + (ty - sg * d * 0.5) * u + sg * 0.4 * Math.sin(Math.PI * u), r: 0.5, g: 1 }); }
+        for (k = 0; k <= 6; k++) { var u2 = k / 6; b.push({ x: xf0 + Lb * u2, y: sg * (d * 0.5 - u2 * d * 0.16 + 0.35), r: 0.4, g: 0.85 }); }
+      });
+      return b;
+    }
+    function inBody(x, y) { if (x < xf0 || x > xr) return false; var hw = d / 2 - (x - xf0) / Lb * d * 0.32; return Math.abs(y) <= hw; }
+    var field = new Float32Array(NX * NY), cw = XL / NX, chh = Dp / NY;
+    function renderField() {
+      var b = blobs(), dd = img.data, i, j;
+      for (j = 0; j < NY; j++) { var y = -Dp / 2 + (j + 0.5) * chh, wall = 0.3 * Math.exp(-(Dp / 2 - Math.abs(y)) / 0.6); for (i = 0; i < NX; i++) field[j * NX + i] = wall; }
+      for (var k = 0; k < b.length; k++) {
+        var o = b[k], rr = o.r * o.r, ext = 3 * o.r;
+        var i0 = Math.max(0, Math.floor((o.x - ext) / cw)), i1 = Math.min(NX - 1, Math.ceil((o.x + ext) / cw));
+        var j0 = Math.max(0, Math.floor((o.y - ext + Dp / 2) / chh)), j1 = Math.min(NY - 1, Math.ceil((o.y + ext + Dp / 2) / chh));
+        for (j = j0; j <= j1; j++) { var dy = -Dp / 2 + (j + 0.5) * chh - o.y; for (i = i0; i <= i1; i++) { var dx = (i + 0.5) * cw - o.x; field[j * NX + i] += o.g * Math.exp(-(dx * dx + dy * dy) / rr); } }
+      }
+      for (j = 0; j < NY; j++) {
+        var yy = -Dp / 2 + (j + 0.5) * chh;
+        for (i = 0; i < NX; i++) {
+          var p = (j * NX + i) * 4, c = inBody((i + 0.5) * cw, yy) ? [235, 240, 248] : lut[Math.max(0, Math.min(255, Math.round(Math.min(1, field[j * NX + i]) * 255)))];
+          dd[p] = c[0]; dd[p + 1] = c[1]; dd[p + 2] = c[2]; dd[p + 3] = 255;
+        }
+      }
+      octx.putImageData(img, 0, 0);
+    }
+    if (reduce) { for (var q = 0; q < CB + 400; q++) sample(); for (q = 0; q < 600; q++) stepWake(0.02); acf(); }
     animate(st, reduce, function (time) {
       var dt = reduce ? 0 : Math.min(0.05, Math.max(0, time - lastT)); lastT = time;
-      if (!reduce) { var ns = Math.min(200, Math.round(dt * fs)); for (var q = 0; q < ns; q++) sample(); stepVisual(dt); if (++frames % 8 === 0 && filled > 1500) acf(); }
-      var g = st.g, s = st.s, W = st.W, H = st.H;
-      g.fillStyle = "#050c17"; g.fillRect(0, 0, W, H);
-      var top = H * 0.06, ph0 = H * 0.42, ppm = Math.min((W - 16 * s) / 125, ph0 / Dp), ox = (W - 125 * ppm) / 2, cy = top + ph0 / 2;
-      var X = function (mm) { return ox + mm * ppm; }, Y = function (mm) { return cy + mm * ppm; };
-      // pipe
-      g.fillStyle = "rgba(79,209,224,.05)"; g.fillRect(X(0), Y(-Dp / 2), 125 * ppm, Dp * ppm);
-      g.strokeStyle = "rgba(230,237,246,.45)"; g.lineWidth = 1.5 * s;
-      g.beginPath(); g.moveTo(X(0), Y(-Dp / 2)); g.lineTo(X(125), Y(-Dp / 2)); g.moveTo(X(0), Y(Dp / 2)); g.lineTo(X(125), Y(Dp / 2)); g.stroke();
-      // tracers
-      g.lineWidth = 1 * s;
-      parts.forEach(function (p) {
-        var sp = Math.hypot(p.vx || 0, p.vy || 0), a = Math.min(0.85, 0.25 + Math.abs(p.vy || 0) / (U * 1000 * KV + 1e-6) * 1.4);
-        g.strokeStyle = "rgba(230,237,246," + a.toFixed(2) + ")";
-        g.beginPath(); g.moveTo(X(p.x), Y(p.y)); g.lineTo(X(p.x - (p.vx || 0) * 0.12), Y(p.y - (p.vy || 0) * 0.12)); g.stroke();
+      if (!reduce) { var ns = Math.min(400, Math.round(dt * fs)); for (var q = 0; q < ns; q++) sample(); stepWake(dt); if (++frames % 10 === 0 && filled > 3000) acf(); }
+      var g = st.g, s = st.s, W = st.W, H = st.H, narrow = W / s < 520;
+      g.fillStyle = "#050c17"; g.fillRect(0, 0, W, H); mono(g, s, 9.5);
+      // pipe with vorticity
+      var lead = 18 * s, pipeH = Math.min(H * 0.44, (W - 16 * s) / XL * Dp), ppm = pipeH / Dp, ox = (W - XL * ppm) / 2, top = lead;
+      var X = function (mm) { return ox + mm * ppm; }, Y = function (mm) { return top + (mm + Dp / 2) * ppm; };
+      renderField();
+      g.imageSmoothingEnabled = true; g.drawImage(off, X(0), Y(-Dp / 2), XL * ppm, Dp * ppm);
+      g.strokeStyle = "rgba(230,237,246,.7)"; g.lineWidth = 2 * s;
+      g.beginPath(); g.moveTo(X(0), Y(-Dp / 2)); g.lineTo(X(XL), Y(-Dp / 2)); g.moveTo(X(0), Y(Dp / 2)); g.lineTo(X(XL), Y(Dp / 2)); g.stroke();
+      g.strokeStyle = "rgba(255,255,255,.75)"; g.lineWidth = 1.4 * s;
+      for (var a = -1; a <= 1; a++) { var ay = Y(a * Dp * 0.3); g.beginPath(); g.moveTo(X(1), ay); g.lineTo(X(6), ay); g.lineTo(X(4.8), ay - 3 * s); g.moveTo(X(6), ay); g.lineTo(X(4.8), ay + 3 * s); g.stroke(); }
+      // probes: rigid metal-encapsulated needles across the pipe; the real tip motion is nanometres to microns,
+      // so it is shown as a strain glow on the PCF section and a displacement readout, not as visible bending
+      [xp1, xp2].forEach(function (xp, k) {
+        var x = X(xp), rw = Math.max(3 * s, 1.3 * ppm), yt = Y(-Dp / 2) - lead + 4 * s, yb = Y(Dp / 2) + 8 * s, q = defl[k];
+        var gr = g.createLinearGradient(x - rw / 2, 0, x + rw / 2, 0);
+        gr.addColorStop(0, "#6b7684"); gr.addColorStop(0.45, "#e9eef4"); gr.addColorStop(1, "#59636f");
+        g.fillStyle = gr; g.fillRect(x - rw / 2, yt, rw, yb - yt);
+        var y0 = Y(-Dp * 0.18), y1 = Y(Dp * 0.18), on = Math.min(1, Math.abs(q) * 1.4);
+        g.fillStyle = "rgba(242,160,61," + (0.25 + 0.75 * on).toFixed(2) + ")"; g.fillRect(x - rw * 0.22, y0, rw * 0.44, y1 - y0);
+        if (on > 0.05) { g.fillStyle = "rgba(242,160,61," + (0.25 * on).toFixed(2) + ")"; g.beginPath(); g.arc(x, Y(0), rw * 2.2, 0, 7); g.fill(); }
+        var nm = Math.abs(q) * (60 + 520 * U * U);
+        g.fillStyle = TXT; g.fillText("P-" + (k + 1), x + rw / 2 + 3 * s, Y(-Dp / 2) - 6 * s);
+        g.fillStyle = "rgba(230,237,246,.85)"; g.fillText((nm >= 1000 ? (nm / 1000).toFixed(2) + " µm" : nm.toFixed(0) + " nm"), x + rw / 2 + 3 * s, Y(Dp / 2) - 4 * s);
       });
-      // vortices
-      vort.forEach(function (v) {
-        var rc = Math.min(0.08 * Dp + v.age * 0.4, 0.13 * Dp) * ppm, fade = Math.max(0, 1 - (v.x - 20) / 115);
-        g.strokeStyle = (v.s > 0 ? "rgba(79,209,224," : "rgba(242,160,61,") + (0.75 * fade).toFixed(2) + ")"; g.lineWidth = 1.4 * s;
-        g.beginPath();
-        for (var k = 0; k <= 60; k++) { var th = k / 60 * 4 * Math.PI, rr = rc * (0.15 + 0.85 * k / 60), a = -v.s * th - v.age * 3 * v.s; var px = X(v.x) + rr * Math.cos(a), py = Y(v.y) + rr * Math.sin(a); k ? g.lineTo(px, py) : g.moveTo(px, py); }
-        g.stroke();
-      });
-      // bluff body
-      g.fillStyle = "#9aa7b8"; g.beginPath();
-      g.moveTo(X(xb - d * 0.35), Y(-d / 2)); g.lineTo(X(xb + d * 0.35), Y(-d * 0.3)); g.lineTo(X(xb + d * 0.35), Y(d * 0.3)); g.lineTo(X(xb - d * 0.35), Y(d / 2)); g.closePath(); g.fill();
-      // sensors
-      mono(g, s, 10);
-      [x1, x1 + Ls].forEach(function (xs, k) {
-        var near = 0; vort.forEach(function (v) { near = Math.max(near, Math.exp(-Math.pow((v.x - xs) / 4, 2))); });
-        g.strokeStyle = "#e6edf6"; g.lineWidth = 1.6 * s; g.beginPath(); g.moveTo(X(xs), Y(-Dp / 2) - 8 * s); g.lineTo(X(xs), Y(-Dp * 0.18)); g.stroke();
-        g.fillStyle = "rgba(242,160,61," + (0.35 + 0.65 * near).toFixed(2) + ")"; g.beginPath(); g.arc(X(xs), Y(-Dp * 0.18), (2.5 + 3 * near) * s, 0, 7); g.fill();
-        g.fillStyle = TXT; g.fillText("P" + (k + 1), X(xs) + 5 * s, Y(-Dp / 2) - 4 * s);
-      });
-      g.strokeStyle = "rgba(230,237,246,.35)"; g.lineWidth = 1 * s; g.beginPath(); g.moveTo(X(x1), Y(Dp / 2) + 7 * s); g.lineTo(X(x1 + Ls), Y(Dp / 2) + 7 * s); g.stroke();
-      g.fillStyle = TXT; g.textAlign = "center"; g.fillText("L = 50 mm", X(x1 + Ls / 2), Y(Dp / 2) + 19 * s); g.textAlign = "left";
-      g.fillText("flow →", X(1), Y(-Dp / 2) - 4 * s);
-      g.fillStyle = "rgba(230,237,246,.5)"; g.fillText("slow motion ×1/40", X(1), Y(Dp / 2) + 19 * s);
+      // dimensions and labels
+      var dy0 = Y(Dp / 2) + 9 * s;
+      g.strokeStyle = "rgba(230,237,246,.45)"; g.lineWidth = 1 * s;
+      g.beginPath(); g.moveTo(X(xr), dy0); g.lineTo(X(xp1), dy0); g.moveTo(X(xp1), dy0 + 6 * s); g.lineTo(X(xp2), dy0 + 6 * s); g.stroke();
+      g.fillStyle = TXT; g.textAlign = "center";
+      g.fillText("6 mm", X((xr + xp1) / 2), dy0 + 11 * s); g.fillText("L = 15 mm", X((xp1 + xp2) / 2), dy0 + 17 * s);
+      g.textAlign = "right"; g.fillStyle = "rgba(230,237,246,.55)"; if (!narrow) g.fillText("D 23.6 mm · slow motion ×1/40", X(XL), Y(-Dp / 2) - 6 * s);
+      // vorticity colour bar
+      var cbw = 60 * s, cbx = X(XL) - cbw, cby = Y(Dp / 2) + 8 * s;
+      for (var c2 = 0; c2 < cbw; c2++) { var cc = lut[Math.round(c2 / cbw * 255)]; g.fillStyle = "rgb(" + cc[0] + "," + cc[1] + "," + cc[2] + ")"; g.fillRect(cbx + c2, cby, 1, 5 * s); }
+      g.fillStyle = "rgba(230,237,246,.55)"; g.fillText("|ω|", cbx - 4 * s, cby + 6 * s); g.textAlign = "left";
       // lower panels
-      var yb0 = H * 0.6, yb1 = H - 16 * s, xs0 = 8 * s, xs1 = W * 0.46, xa0 = W * 0.53, xa1 = W - 8 * s;
-      g.strokeStyle = GRID; g.strokeRect(xs0, yb0, xs1 - xs0, yb1 - yb0); g.strokeRect(xa0, yb0, xa1 - xa0, yb1 - yb0);
-      g.fillStyle = TXT; mono(g, s, 9.5);
-      g.fillText("one detector: P1 + P2", xs0 + 4 * s, yb0 - 5 * s); g.fillText("autocorrelation", xa0 + 4 * s, yb0 - 5 * s);
-      g.strokeStyle = CYAN; g.lineWidth = 1.2 * s; g.beginPath();
-      var nT = 400, ym = (yb0 + yb1) / 2, ys = (yb1 - yb0) / 9;
-      for (var i = 0; i < nT; i++) { var v = comb[(cp - nT + i + CB * 2) % CB], px = xs0 + (xs1 - xs0) * i / (nT - 1), py = ym - Math.max(-4.2, Math.min(4.2, v)) * ys; i ? g.lineTo(px, py) : g.moveTo(px, py); }
-      g.stroke(); g.fillStyle = "rgba(230,237,246,.5)"; g.fillText("200 ms", xs1 - 40 * s, yb1 + 12 * s);
-      var maxLag = 0.25, LX = function (lag) { return xa0 + (xa1 - xa0) * lag / maxLag; }, ry0 = yb0 + (yb1 - yb0) * 0.55, rs = (yb1 - yb0) * 0.42;
-      g.strokeStyle = GRID; g.beginPath(); g.moveTo(xa0, ry0); g.lineTo(xa1, ry0); g.stroke();
-      g.strokeStyle = "#e6edf6"; g.lineWidth = 1.4 * s; g.beginPath();
-      for (var l = 0; l <= 500; l++) { var px2 = LX(l / fs), py2 = ry0 - R[l] * rs; l ? g.lineTo(px2, py2) : g.moveTo(px2, py2); }
-      g.stroke();
-      if (est.T) {
-        g.setLineDash([3 * s, 3 * s]); g.lineWidth = 1 * s;
-        g.strokeStyle = CYAN; g.beginPath(); g.moveTo(LX(est.T), yb0 + 2 * s); g.lineTo(LX(est.T), yb1); g.stroke();
-        g.strokeStyle = AMBER; g.beginPath(); g.moveTo(LX(est.tau), yb0 + 2 * s); g.lineTo(LX(est.tau), yb1); g.stroke(); g.setLineDash([]);
-        g.fillStyle = CYAN; g.fillText("T", LX(est.T) + 3 * s, yb1 - 4 * s); g.fillStyle = AMBER; g.fillText("τ", LX(est.tau) + 3 * s, yb0 + 12 * s);
+      var yb0 = Y(Dp / 2) + 40 * s, yb1 = H - 16 * s, gap = 12 * s, x0 = 8 * s, x3 = W - 8 * s, wsp = narrow ? 0 : (x3 - x0) * 0.26;
+      var pS = [x0, x0 + wsp - gap], pT = [narrow ? x0 : x0 + wsp, 0], pA = [0, x3];
+      var rest = x3 - pT[0]; pT[1] = pT[0] + rest * 0.5 - gap / 2; pA[0] = pT[1] + gap;
+      g.strokeStyle = GRID; g.lineWidth = 1 * s;
+      if (!narrow) g.strokeRect(pS[0], yb0, pS[1] - pS[0], yb1 - yb0);
+      g.strokeRect(pT[0], yb0, pT[1] - pT[0], yb1 - yb0); g.strokeRect(pA[0], yb0, pA[1] - pA[0], yb1 - yb0);
+      g.fillStyle = TXT;
+      // spectrum: one interference fringe moving with the summed shift (exaggerated)
+      if (!narrow) {
+        g.fillText("spectrum, shift ×50", pS[0] + 2 * s, yb0 - 5 * s);
+        var sx = function (u) { return pS[0] + (pS[1] - pS[0]) * u; }, shiftNm = dlam / 1000 * 50, span = 8;
+        g.strokeStyle = "rgba(230,237,246,.3)"; g.setLineDash([3 * s, 3 * s]); g.beginPath(); g.moveTo(sx(0.5), yb0 + 4 * s); g.lineTo(sx(0.5), yb1 - 4 * s); g.stroke(); g.setLineDash([]);
+        g.strokeStyle = AMBER; g.lineWidth = 1.5 * s; g.beginPath();
+        for (var u = 0; u <= 1.0001; u += 0.01) { var lam = (u - 0.5) * span - shiftNm, tr = 0.5 + 0.42 * Math.cos(2 * Math.PI * lam / 4 + Math.PI), py = yb1 - 6 * s - tr * (yb1 - yb0 - 14 * s); u ? g.lineTo(sx(u), py) : g.moveTo(sx(u), py); }
+        g.stroke(); g.fillStyle = "rgba(230,237,246,.5)"; g.fillText("λ", pS[1] - 10 * s, yb1 + 12 * s);
       }
-      g.fillStyle = "rgba(230,237,246,.5)"; g.fillText("lag 0–250 ms", xa1 - 70 * s, yb1 + 12 * s);
-      var fEst = est.T ? 1 / est.T : 0, vcEst = est.tau ? Ls / 1000 / est.tau : 0;
-      vo.textContent = "f " + fEst.toFixed(0) + " Hz · vc " + vcEst.toFixed(2) + " m/s · model " + vc().toFixed(2) + " · Re " + (Math.round(U * Dp / 1000 / nu / 100) * 100).toLocaleString("en-GB");
+      // summed wavelength shift
+      g.fillStyle = TXT; g.fillText("Δλ, P-1 + P-2", pT[0] + 2 * s, yb0 - 5 * s);
+      var nT = Math.round(0.12 * fs), mx = 3; for (var i = 0; i < nT; i++) mx = Math.max(mx, Math.abs(comb[(cp - nT + i + CB * 2) % CB]));
+      mx = Math.ceil(mx / 5) * 5;
+      var ym = (yb0 + yb1) / 2, ys = (yb1 - yb0) / 2 - 5 * s;
+      g.strokeStyle = CYAN; g.lineWidth = 1.2 * s; g.beginPath();
+      for (i = 0; i < nT; i += 2) { var v = comb[(cp - nT + i + CB * 2) % CB], px = pT[0] + (pT[1] - pT[0]) * i / (nT - 1), py2 = ym - v / mx * ys; i ? g.lineTo(px, py2) : g.moveTo(px, py2); }
+      g.stroke();
+      g.fillStyle = "rgba(230,237,246,.5)"; g.fillText("±" + mx + " pm", pT[0] + 3 * s, yb0 + 11 * s); g.textAlign = "right"; g.fillText("120 ms", pT[1], yb1 + 12 * s); g.textAlign = "left";
+      // autocorrelation with first zero crossing and ITS
+      g.fillStyle = TXT; g.fillText("autocorrelation", pA[0] + 2 * s, yb0 - 5 * s);
+      var maxLag = NL / fs, LX = function (lag) { return pA[0] + (pA[1] - pA[0]) * lag / maxLag; }, ry0 = (yb0 + yb1) / 2, rs = (yb1 - yb0) / 2 - 5 * s;
+      g.strokeStyle = GRID; g.beginPath(); g.moveTo(pA[0], ry0); g.lineTo(pA[1], ry0); g.stroke();
+      g.strokeStyle = "#e6edf6"; g.lineWidth = 1.4 * s; g.beginPath();
+      for (var l = 0; l <= NL; l++) { var px3 = LX(l / fs), py3 = ry0 - R[l] * rs; l ? g.lineTo(px3, py3) : g.moveTo(px3, py3); }
+      g.stroke();
+      if (est.its) {
+        g.setLineDash([3 * s, 3 * s]); g.lineWidth = 1 * s;
+        g.strokeStyle = CYAN; g.beginPath(); g.moveTo(LX(est.t0), yb0 + 2 * s); g.lineTo(LX(est.t0), yb1); g.stroke();
+        g.strokeStyle = AMBER; g.beginPath(); g.moveTo(LX(est.its), yb0 + 2 * s); g.lineTo(LX(est.its), yb1); g.stroke(); g.setLineDash([]);
+        g.fillStyle = CYAN; g.fillText("τ0", LX(est.t0) + 3 * s, yb1 - 4 * s); g.fillStyle = AMBER; g.fillText("ITS", LX(est.its) + 3 * s, yb0 + 11 * s);
+      }
+      g.fillStyle = "rgba(230,237,246,.5)"; g.textAlign = "right"; g.fillText("lag 0–100 ms", pA[1], yb1 + 12 * s); g.textAlign = "left";
+      var vcEst = est.its ? Ls / 1000 / est.its : 0;
+      vo.textContent = "f " + (est.f || 0).toFixed(0) + " Hz · ITS " + (est.its * 1000).toFixed(1) + " ms · vc " + vcEst.toFixed(2) + " m/s · Re " + (Math.round(U * Dp / 1000 / nu / 100) * 100).toLocaleString("en-GB");
     });
   };
   Demos.flow = Demos.vortex;
 
-  /* Weigh-in-motion traffic sensing: two buried probes, axle peaks, a small network, live flow statistics */
+  /* Weigh-in-motion traffic sensing, following the parallel two-probe arrangement: one output signal, 2 shifts per axle,
+     speed from the first and third shifts, wheelbase from the first and second, ANN models for the features */
   Demos.traffic = function (box, reduce) {
     box.classList.add("tall");
-    var st = setup(box, "Vehicles cross two buried fibre probes; axle peaks give speed, wheelbase and load, and a small network assigns a class and builds live traffic statistics");
-    var rate = 14, vo = readout(st);
-    slider(st, "Traffic", 4, 40, 1, rate, function (x) { return x + " veh/min"; }, function (x) { rate = x; });
-    note(box, "Illustration. Two probes sit under the road a known distance apart. Each axle gives a peak. The delay between probes gives speed, the gap between axle peaks gives wheelbase, and peak height tracks axle load. A small neural network turns these features into a vehicle class, and the counts build a live picture of traffic flow.");
+    var st = setup(box, "Vehicles cross two buried fibre probes wired in parallel; the single output signal shows two wavelength shifts per axle, from which speed, wheelbase, weight and class are found");
+    var rate = 10, vo = readout(st);
+    slider(st, "Traffic", 4, 30, 1, rate, function (x) { return x + " veh/min"; }, function (x) { rate = x; });
+    note(box, "Illustration of the fibre weigh-in-motion system (Chatterjee, Maurya et al., IEEE Trans. Intell. Transp. Syst., 2025). Two SMF-PCF-SMF probes lie under the road across the lane, wired in parallel to one interrogator channel, so each axle gives two wavelength shifts, one per probe. Speed is the probe spacing divided by the time between shifts 1 and 3, and wheelbase is speed times the time between shifts 1 and 2. Shift height follows wheel load at about 40 pm per 100 kg. ANN models take the processed signal and return speed, weight, wheelbase and class. The paper used a 5.8 m spacing; here it is 8 m so that even a bus clears the first probe before reaching the second.");
     var CL = [
-      { n: "bicycle", len: 1.8, wd: 0.6, ax: [0.35, 1.45], ld: [0.04, 0.05], v: [12, 22], p: 0.14, c: "#9fe3c0" },
-      { n: "motorbike", len: 2.1, wd: 0.8, ax: [0.4, 1.8], ld: [0.12, 0.16], v: [25, 50], p: 0.18, c: "#c6a6ff" },
-      { n: "car", len: 4.4, wd: 1.8, ax: [0.9, 3.5], ld: [0.75, 0.6], v: [25, 55], p: 0.38, c: CYAN },
-      { n: "van", len: 5.2, wd: 2.0, ax: [0.9, 4.0], ld: [1.1, 1.2], v: [25, 50], p: 0.14, c: "#8fb4ff" },
-      { n: "bus", len: 11, wd: 2.5, ax: [2.5, 8.5], ld: [4, 8], v: [20, 40], p: 0.08, c: AMBER },
-      { n: "truck", len: 9.5, wd: 2.5, ax: [1.4, 5.4, 6.7], ld: [6, 6, 6], v: [20, 40], p: 0.08, c: "#ff8a7a" }];
-    var P1 = 10, P2 = 12, X0 = -4, X1 = 26, T = 0, lastT = 0, veh = [], hits = [], hist = [], cur = null, counts = CL.map(function () { return 0; });
-    var noise = new Float32Array(4096); for (var i = 0; i < 4096; i++) noise[i] = gauss();
+      { n: "bicycle", len: 1.8, wd: 0.6, ax: [0.35, 1.45], ld: [35, 50], v: [12, 20], p: 0.16, c: "#9fe3c0" },
+      { n: "motorcycle", len: 2.1, wd: 0.8, ax: [0.4, 1.75], ld: [80, 140], v: [20, 45], p: 0.26, c: "#c6a6ff" },
+      { n: "car", len: 4.2, wd: 1.8, ax: [0.85, 3.35], ld: [750, 550], v: [20, 45], p: 0.34, c: CYAN },
+      { n: "van", len: 5.4, wd: 2.0, ax: [0.9, 4.25], ld: [1300, 1700], v: [20, 40], p: 0.14, c: "#8fb4ff" },
+      { n: "bus", len: 9.5, wd: 2.5, ax: [1.9, 7.5], ld: [3000, 6000], v: [18, 35], p: 0.10, c: AMBER }];
+    var P1 = 4, P2 = 12, X0 = -6, X1 = 26, T = 0, lastT = 0, veh = [], hits = [], hist = [], cur = null, noise = new Float32Array(8192);
+    for (var i = 0; i < 8192; i++) noise[i] = gauss();
     function pick() { var r = Math.random(), a = 0; for (var k = 0; k < CL.length; k++) { a += CL[k].p; if (r < a) return k; } return 2; }
     function spawn() {
-      var last = veh[veh.length - 1]; if (last && last.x - CL[last.k].len < X0 + 5) return;
+      var last = veh[veh.length - 1]; if (last && last.x - CL[last.k].len < X0 + 9) return;
+      // keep one vehicle over the probes at a time, as the method assumes
+      if (veh.some(function (o) { return !o.done; }) && veh.length) return;
       var k = pick(), c = CL[k], v = (c.v[0] + Math.random() * (c.v[1] - c.v[0])) / 3.6;
-      veh.push({ k: k, x: X0, v: v, passed: c.ax.map(function () { return [0, 0]; }), done: false, t1: [] });
+      veh.push({ id: Math.random(), k: k, x: X0, v: v, done: false, sh: [] });
     }
-    function amp(load) { return 30 * Math.pow(load, 0.6); }
+    function amp(axleKg) { return 0.4 * axleKg / 2; } // pm, one wheel track over each probe
     function infer(o) {
-      var c = CL[o.k], t1 = o.t1, spd = (P2 - P1) / (o.t2[0] - t1[0]), wb = spd * (t1[t1.length - 1] - t1[0]);
-      var wt = o.areas.reduce(function (a, b) { return a + b; }, 0);
-      spd *= 1 + 0.02 * gauss(); wb *= 1 + 0.03 * gauss(); wt *= 1 + 0.05 * gauss();
-      // class scores from distance to class templates in (wheelbase, log weight, axles)
+      var sh = o.sh.slice().sort(function (a, b) { return a.t - b.t; }), n = sh.length / 2;
+      var t1 = sh[0].t, t2 = sh[1].t, t3 = sh[n].t;
+      var spd = (P2 - P1) / (t3 - t1) * (1 + 0.015 * gauss()), wb = spd * (sh[n - 1].t - t1) * (1 + 0.02 * gauss());
+      var wt = 0; for (var k = 0; k < n; k++) wt += 2 * sh[k].a / 0.4; wt *= 1 + 0.04 * gauss();
       var sc = CL.map(function (q) {
         var qw = q.ld.reduce(function (a, b) { return a + b; }, 0), qb = q.ax[q.ax.length - 1] - q.ax[0];
-        var dd = Math.pow((wb - qb) / 0.45, 2) + Math.pow(Math.log(wt / qw) / 0.35, 2) + (q.ax.length !== t1.length ? 9 : 0);
+        var dd = Math.pow((wb - qb) / 0.4, 2) + Math.pow(Math.log(wt / qw) / 0.3, 2);
         return Math.exp(-dd / 2);
       });
       var sum = sc.reduce(function (a, b) { return a + b; }, 0) || 1; sc = sc.map(function (x) { return x / sum; });
       var best = 0; sc.forEach(function (x, k) { if (x > sc[best]) best = k; });
-      cur = { t: T, k: best, p: sc, spd: spd * 3.6, wb: wb, wt: wt, ax: t1.length, dt: o.t2[0] - t1[0], feats: [Math.min(1, (o.t2[0] - t1[0]) / 0.6), Math.min(1, wb / 7), Math.min(1, Math.log(1 + wt * 20) / Math.log(400)), t1.length / 3] };
-      counts[best]++; hist.push({ t: T, k: best, spd: spd * 3.6 });
-      vo.textContent = CL[best].n + " · " + (spd * 3.6).toFixed(0) + " km/h · wheelbase " + wb.toFixed(1) + " m · " + (wt < 1 ? (wt * 1000).toFixed(0) + " kg" : wt.toFixed(1) + " t") + " · " + Math.round(sc[best] * 100) + "%";
+      sh.forEach(function (h, k) { h.num = k + 1; });
+      cur = { t: T, k: best, p: sc, spd: spd * 3.6, wb: wb, wt: wt, id: o.id, seed: wb * 3.1 + Math.log(wt) };
+      hist.push({ t: T, k: best, spd: spd * 3.6 });
+      vo.textContent = CL[best].n + " · " + (spd * 3.6).toFixed(0) + " km/h · wheelbase " + wb.toFixed(2) + " m · " + (wt < 1000 ? wt.toFixed(0) + " kg" : (wt / 1000).toFixed(1) + " t") + " · " + Math.round(sc[best] * 100) + "%";
     }
     function update(dt) {
       T += dt;
-      if (Math.random() < rate / 60 * dt) spawn();
-      veh.forEach(function (o, idx) {
-        var lead = veh[idx - 1]; if (lead && lead.x - CL[lead.k].len - o.x < 4) o.v = Math.min(o.v, lead.v);
-        var x0 = o.x; o.x += o.v * dt;
-        var c = CL[o.k];
+      if (Math.random() < rate / 60 * dt * 1.6) spawn();
+      veh.forEach(function (o) {
+        var x0 = o.x, c = CL[o.k]; o.x += o.v * dt;
         c.ax.forEach(function (a, j) {
           [P1, P2].forEach(function (P, pi) {
-            var before = x0 - a, after = o.x - a;
-            if (before < P && after >= P) {
-              var tp = T - (after - P) / o.v; hits.push({ t: tp, p: pi, a: amp(c.ld[j]), w: 0.35 / o.v });
-              if (pi === 0) o.t1.push(tp); else { (o.t2 = o.t2 || []).push(tp); (o.areas = o.areas || []).push(c.ld[j]); }
-            }
+            if (x0 - a < P && o.x - a >= P) { var h = { t: T - (o.x - a - P) / o.v, p: pi, a: amp(c.ld[j]), w: 0.3 / o.v, id: o.id }; hits.push(h); o.sh.push(h); }
           });
         });
-        if (!o.done && o.t2 && o.t2.length === c.ax.length) { o.done = true; infer(o); }
+        if (!o.done && o.sh.length === 2 * c.ax.length) { o.done = true; infer(o); }
       });
       veh = veh.filter(function (o) { return o.x - CL[o.k].len < X1 + 1; });
-      hits = hits.filter(function (h) { return T - h.t < 4; });
+      hits = hits.filter(function (h) { return T - h.t < 6; });
       hist = hist.filter(function (h) { return T - h.t < 60; });
     }
-    if (reduce) { for (var q = 0; q < 1400; q++) update(0.05); }
+    if (reduce) { for (var q = 0; q < 1600; q++) update(0.05); }
     animate(st, reduce, function (time) {
       var dt = reduce ? 0 : Math.min(0.05, Math.max(0, time - lastT)); lastT = time;
       if (!reduce) update(dt);
       var g = st.g, s = st.s, W = st.W, H = st.H, narrow = W / s < 560;
       g.fillStyle = "#050c17"; g.fillRect(0, 0, W, H); mono(g, s, 9.5);
-      var L0 = 8 * s, L1 = narrow ? W - 8 * s : W * 0.58, rY0 = 16 * s, rY1 = narrow ? H * 0.28 : H * 0.42;
+      var L0 = 8 * s, L1 = narrow ? W - 8 * s : W * 0.6, rY0 = 18 * s, rY1 = narrow ? H * 0.27 : H * 0.36;
       var XM = function (m) { return L0 + (L1 - L0) * (m - X0) / (X1 - X0); }, ppm = (L1 - L0) / (X1 - X0), cyR = (rY0 + rY1) / 2;
-      // road
+      // road and probes
       g.fillStyle = "#17202c"; g.fillRect(L0, rY0, L1 - L0, rY1 - rY0);
-      g.strokeStyle = "rgba(230,237,246,.35)"; g.setLineDash([8 * s, 8 * s]); g.lineWidth = 1 * s; g.beginPath(); g.moveTo(L0, rY0 + 3 * s); g.lineTo(L1, rY0 + 3 * s); g.moveTo(L0, rY1 - 3 * s); g.lineTo(L1, rY1 - 3 * s); g.stroke(); g.setLineDash([]);
+      g.strokeStyle = "rgba(230,237,246,.35)"; g.setLineDash([8 * s, 8 * s]); g.lineWidth = 1 * s;
+      g.beginPath(); g.moveTo(L0, rY0 + 3 * s); g.lineTo(L1, rY0 + 3 * s); g.moveTo(L0, rY1 - 3 * s); g.lineTo(L1, rY1 - 3 * s); g.stroke(); g.setLineDash([]);
       [P1, P2].forEach(function (P, k) {
         var on = hits.some(function (h) { return h.p === k && Math.abs(T - h.t) < 0.12; });
-        g.strokeStyle = on ? AMBER : "rgba(242,160,61,.45)"; g.lineWidth = (on ? 3 : 1.5) * s; g.beginPath(); g.moveTo(XM(P), rY0); g.lineTo(XM(P), rY1); g.stroke();
-        g.fillStyle = TXT; g.fillText("P" + (k + 1), XM(P) - 6 * s, rY1 + 11 * s);
+        g.strokeStyle = on ? (k ? AMBER : CYAN) : (k ? "rgba(242,160,61,.5)" : "rgba(79,209,224,.5)"); g.lineWidth = (on ? 3 : 1.5) * s;
+        g.beginPath(); g.moveTo(XM(P), rY0); g.lineTo(XM(P), rY1); g.stroke();
+        g.fillStyle = TXT; g.textAlign = "center"; g.fillText("S" + (k + 1), XM(P), rY1 + 11 * s); g.textAlign = "left";
       });
-      var lanePx = (rY1 - rY0) * 0.8, sc = Math.min(ppm, lanePx / 2.6);
+      g.strokeStyle = "rgba(230,237,246,.45)"; g.lineWidth = 1 * s; g.beginPath(); g.moveTo(XM(P1), rY0 - 7 * s); g.lineTo(XM(P2), rY0 - 7 * s); g.stroke();
+      g.fillStyle = "rgba(230,237,246,.65)"; g.textAlign = "center"; g.fillText("8 m", XM((P1 + P2) / 2), rY0 - 10 * s); g.textAlign = "left";
       g.save(); g.beginPath(); g.rect(L0, rY0, L1 - L0, rY1 - rY0); g.clip();
+      var sc2 = Math.min(ppm, (rY1 - rY0) * 0.8 / 2.6);
       veh.forEach(function (o) {
-        var c = CL[o.k], xf = XM(o.x), len = c.len * ppm, wd = c.wd * sc;
+        var c = CL[o.k], xf = XM(o.x), len = c.len * ppm, wd = c.wd * sc2;
         g.fillStyle = "rgba(255,255,255,.08)"; g.strokeStyle = c.c; g.lineWidth = 1.3 * s;
         g.beginPath(); g.rect(xf - len, cyR - wd / 2, len, wd); g.fill(); g.stroke();
         g.fillStyle = "#e6edf6";
         c.ax.forEach(function (a) { var xa = xf - a * ppm; g.fillRect(xa - 2 * s, cyR - wd / 2 - 1.5 * s, 4 * s, 3 * s); g.fillRect(xa - 2 * s, cyR + wd / 2 - 1.5 * s, 4 * s, 3 * s); });
       });
       g.restore();
-      g.fillStyle = "rgba(230,237,246,.6)"; g.textAlign = "center"; g.fillText("2 m", XM((P1 + P2) / 2), rY0 - 4 * s); g.textAlign = "left";
-      // probe traces
-      var tY0 = rY1 + 18 * s, tY1 = narrow ? H * 0.58 : H - 16 * s, win = 3, th = (tY1 - tY0) / 2, mx = 20;
+      // single output signal from the two parallel probes
+      var tY0 = rY1 + 30 * s, tY1 = narrow ? H * 0.6 : H - 18 * s, win = 4, mx = 25;
       hits.forEach(function (h) { if (T - h.t < win) mx = Math.max(mx, h.a); });
-      [0, 1].forEach(function (pi) {
-        var yb = tY0 + th * (pi + 1) - 3 * s;
-        g.strokeStyle = GRID; g.beginPath(); g.moveTo(L0, yb); g.lineTo(L1, yb); g.stroke();
-        g.strokeStyle = pi ? AMBER : CYAN; g.lineWidth = 1.2 * s; g.beginPath();
-        for (var x = 0; x <= L1 - L0; x += 1.5 * s) {
-          var tt = T - win + x / (L1 - L0) * win, v = 0;
-          hits.forEach(function (h) { if (h.p === pi) { var u = (tt - h.t) / h.w; if (u > -4 && u < 4) v += h.a * Math.exp(-u * u); } });
-          v += 0.6 * noise[(Math.floor(tt * 400) + pi * 997) & 4095];
-          var y = yb - Math.max(0, v) / mx * (th - 6 * s); x ? g.lineTo(L0 + x, y) : g.moveTo(L0 + x, y);
-        }
-        g.stroke(); g.fillStyle = TXT; g.fillText("P" + (pi + 1) + " Δλ", L0 + 3 * s, yb - th + 14 * s);
+      g.fillStyle = TXT; g.fillText("one output: S1 ∥ S2, Δλ", L0, tY0 - 8 * s);
+      g.fillStyle = "rgba(230,237,246,.5)"; g.textAlign = "right"; g.fillText("peak " + Math.round(mx) + " pm", L1, tY0 - 8 * s); g.textAlign = "left";
+      g.strokeStyle = GRID; g.strokeRect(L0, tY0, L1 - L0, tY1 - tY0);
+      var base = tY1 - 6 * s, hgt = tY1 - tY0 - 22 * s;
+      g.strokeStyle = "#e6edf6"; g.lineWidth = 1.2 * s; g.beginPath();
+      for (var x = 0; x <= L1 - L0; x += 1.2 * s) {
+        var tt = T - win + x / (L1 - L0) * win, v = 0;
+        hits.forEach(function (h) { var u = (tt - h.t) / h.w; if (u > -4 && u < 4) v += h.a * Math.exp(-u * u); });
+        v += 2.66 * noise[(Math.floor(tt * 500)) & 8191];
+        var y = base - v / mx * hgt; x ? g.lineTo(L0 + x, y) : g.moveTo(L0 + x, y);
+      }
+      g.stroke();
+      // numbered shifts for the latest classified vehicle
+      hits.forEach(function (h) {
+        if (!h.num || T - h.t > win) return;
+        var px = L0 + (h.t - (T - win)) / win * (L1 - L0), py = base - h.a / mx * hgt;
+        g.fillStyle = h.p ? AMBER : CYAN; g.textAlign = "center"; g.fillText(String(h.num), px, Math.max(tY0 + 10 * s, py - 5 * s)); g.textAlign = "left";
       });
-      g.fillStyle = "rgba(230,237,246,.5)"; g.fillText("last 3 s", L1 - 52 * s, tY1 + 11 * s);
-      // network panel
-      var N0 = narrow ? 8 * s : W * 0.62, N1 = W - 8 * s, nY0 = narrow ? H * 0.64 : 14 * s, nY1 = narrow ? H - 10 * s : H * 0.68;
-      var age = cur ? T - cur.t : 9, layers = [4, 6, 6], lx = function (k) { return N0 + 52 * s + (N1 - N0 - 128 * s) * k / 2; };
-      var labs = ["Δt", "axle Δt", "load", "axles"], act = function (k, j) { if (!cur) return 0.1; var f = cur.feats; return k === 0 ? f[j] : 0.5 + 0.5 * Math.sin(f[0] * 7 * (j + 1) + f[1] * 5 * (k + 1) + f[2] * 3 + j * 1.7); };
-      var ny = function (n, j) { return nY0 + 10 * s + (nY1 - nY0 - 20 * s) * (j + 0.5) / n; };
-      for (var k = 0; k < 2; k++) for (var a = 0; a < layers[k]; a++) for (var b = 0; b < layers[k + 1]; b++) {
-        var lit = Math.max(0, 1 - Math.abs(age * 2.2 - (k + 0.5)));
-        g.strokeStyle = "rgba(79,209,224," + (0.07 + 0.35 * lit * act(k, a)).toFixed(2) + ")"; g.lineWidth = 1 * s;
-        g.beginPath(); g.moveTo(lx(k), ny(layers[k], a)); g.lineTo(lx(k + 1), ny(layers[k + 1], b)); g.stroke();
+      g.fillStyle = "rgba(230,237,246,.5)"; g.fillText("last 4 s", L1 - 50 * s, tY1 + 12 * s);
+      g.fillStyle = CYAN; g.fillText("S1", L0 + 2 * s, tY1 + 12 * s); g.fillStyle = AMBER; g.fillText("S2", L0 + 22 * s, tY1 + 12 * s);
+      // ANN panel
+      var N0 = narrow ? 8 * s : W * 0.64, N1 = W - 8 * s, nY0 = narrow ? H * 0.68 : 18 * s, nY1 = narrow ? H - 8 * s : H * 0.66;
+      var age = cur ? T - cur.t : 9, layers = [5, 5, 5, 5, 5], nL = layers.length;
+      var lx = function (k) { return N0 + 30 * s + (N1 - N0 - 112 * s) * k / (nL - 1); }, ny = function (n, j) { return nY0 + 14 * s + (nY1 - nY0 - 22 * s) * (j + 0.5) / n; };
+      var act = function (k, j) { if (!cur) return 0.15; return 0.5 + 0.5 * Math.sin(cur.seed * (k + 1.3) + j * 2.1 + k); };
+      for (var k = 0; k < nL - 1; k++) for (var a = 0; a < 5; a++) for (var b = 0; b < 5; b++) {
+        var lit = Math.max(0, 1 - Math.abs(age * 3 - (k + 0.5)));
+        g.strokeStyle = "rgba(79,209,224," + (0.06 + 0.4 * lit * act(k, a)).toFixed(2) + ")"; g.lineWidth = 1 * s;
+        g.beginPath(); g.moveTo(lx(k), ny(5, a)); g.lineTo(lx(k + 1), ny(5, b)); g.stroke();
       }
-      for (k = 0; k < 3; k++) for (a = 0; a < layers[k]; a++) {
-        var on = Math.max(0, 1 - Math.abs(age * 2.2 - k)) * act(k, a) + 0.15;
-        g.fillStyle = "rgba(79,209,224," + Math.min(1, on).toFixed(2) + ")"; g.beginPath(); g.arc(lx(k), ny(layers[k], a), 3.6 * s, 0, 7); g.fill();
-        if (k === 0) { g.fillStyle = TXT; g.textAlign = "right"; g.fillText(labs[a], lx(0) - 7 * s, ny(4, a) + 3 * s); g.textAlign = "left"; }
+      for (k = 0; k < nL; k++) for (a = 0; a < 5; a++) {
+        var on = Math.max(0, 1 - Math.abs(age * 3 - k)) * act(k, a) + 0.15;
+        g.fillStyle = "rgba(79,209,224," + Math.min(1, on).toFixed(2) + ")"; g.beginPath(); g.arc(lx(k), ny(5, a), 3.4 * s, 0, 7); g.fill();
       }
-      var ox = lx(2) + 10 * s, bw = N1 - ox - 52 * s;
+      // input glyph: a tiny copy of the signal
+      g.strokeStyle = "rgba(230,237,246,.6)"; g.lineWidth = 1 * s; g.beginPath();
+      for (var q2 = 0; q2 <= 20; q2++) { var gx = N0 + 2 * s + q2 * 1.1 * s, gy = (nY0 + nY1) / 2 - (q2 % 5 === 2 ? 10 : 0) * s; q2 ? g.lineTo(gx, gy) : g.moveTo(gx, gy); }
+      g.stroke();
+      var ox = lx(nL - 1) + 10 * s, bw = N1 - ox - 62 * s;
       CL.forEach(function (c, j) {
-        var y = ny(6, j), p = cur && age > 0.9 ? cur.p[j] : 0;
+        var y = ny(5, j), p = cur && age > 1.4 ? cur.p[j] : 0;
         g.fillStyle = "rgba(230,237,246,.08)"; g.fillRect(ox, y - 4 * s, bw, 8 * s);
         g.fillStyle = c.c; g.fillRect(ox, y - 4 * s, bw * p, 8 * s);
-        g.fillStyle = cur && age > 0.9 && cur.k === j ? "#fff" : TXT; g.fillText(c.n, ox + bw + 5 * s, y + 3 * s);
+        g.fillStyle = cur && age > 1.4 && cur.k === j ? "#fff" : TXT; g.fillText(c.n, ox + bw + 5 * s, y + 3 * s);
       });
-      g.fillStyle = "rgba(230,237,246,.5)"; g.fillText("features → network → class", N0 + 2 * s, nY0 + 2 * s);
-      // flow statistics
+      g.fillStyle = "rgba(230,237,246,.55)"; g.fillText("signal → ANN → class", N0 + 2 * s, nY0 + 2 * s);
+      // traffic statistics
       if (!narrow) {
-        var sY0 = H * 0.76, sY1 = H - 14 * s, n = hist.length, ms = n ? hist.reduce(function (a2, h) { return a2 + h.spd; }, 0) / n : 0;
-        var span = Math.min(60, T) || 1, flow = n / span * 60;
-        g.fillStyle = TXT; g.fillText("last min: " + flow.toFixed(0) + " veh/min · " + ms.toFixed(0) + " km/h avg", N0 + 2 * s, sY0);
+        var sY0 = H * 0.74, sY1 = H - 16 * s, n = hist.length, ms = n ? hist.reduce(function (a2, h) { return a2 + h.spd; }, 0) / n : 0, span = Math.min(60, T) || 1;
+        g.fillStyle = TXT; g.fillText("last min: " + (n / span * 60).toFixed(0) + " veh/min · " + ms.toFixed(0) + " km/h avg", N0 + 2 * s, sY0);
         var cw = (N1 - N0) / CL.length, mc = 1; CL.forEach(function (c, j) { mc = Math.max(mc, hist.filter(function (h) { return h.k === j; }).length); });
         CL.forEach(function (c, j) {
-          var cnt = hist.filter(function (h) { return h.k === j; }).length, hb = (sY1 - sY0 - 12 * s) * cnt / mc;
-          g.fillStyle = c.c; g.globalAlpha = 0.8; g.fillRect(N0 + j * cw + 3 * s, sY1 - hb, cw - 6 * s, hb); g.globalAlpha = 1;
+          var cnt = hist.filter(function (h) { return h.k === j; }).length, hb = (sY1 - sY0 - 14 * s) * cnt / mc;
+          g.fillStyle = c.c; g.globalAlpha = 0.8; g.fillRect(N0 + j * cw + 4 * s, sY1 - hb, cw - 8 * s, hb); g.globalAlpha = 1;
           g.fillStyle = "rgba(230,237,246,.6)"; g.textAlign = "center"; g.fillText(String(cnt), N0 + j * cw + cw / 2, sY1 - hb - 3 * s); g.textAlign = "left";
         });
       }
