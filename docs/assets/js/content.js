@@ -6,7 +6,7 @@ window.SITE_CONTENT = {
   "affiliation": "Tyndall National Institute, University College Cork, Ireland",
   "tagline": "Fibre-optic sensing · Distributed acoustic sensing · Interferometry",
   "intro": "I develop fibre-optic sensors and the signal processing that turns light into measurements. My current work focuses on distributed acoustic sensing, where an ordinary optical fibre becomes thousands of acoustic sensors.",
-  "photo": "figures/arvind.jpg",
+  "photo": "figures/arvind-maurya.jpg",
   "footer": "© 2026 Arvind Kumar Maurya"
  },
  "das": {
