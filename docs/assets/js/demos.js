@@ -172,10 +172,10 @@
         else if (d < Lf + Lc * CW) { px = xt - (d - Lf) / CW; py = cy - 1 * s; }
         else if (d < Lf + 2 * Lc * CW) { px = dia + (d - Lf - Lc * CW) / CW; py = cy + 1 * s; out = true; }
         else { px = xt + (d - Lf - 2 * Lc * CW); py = cy + 1 * s; out = true; }
-        // colours match the zoom: red incoming, cyan after the foil, amber tip reflection, white sum heading back to the detector
+        // colours match the zoom: red light reaches the foil and returns red, amber tip reflection, white sum heading back to the detector
         var nearFoil = Math.abs(px - dia) < 2.5 * s, inFibreOut = out && px >= xt;
-        if (nearFoil) { g.fillStyle = "rgba(87,199,214,.35)"; g.beginPath(); g.arc(dia, cy, 4.5 * s, 0, 7); g.fill(); }
-        g.fillStyle = !out ? "rgba(255,90,60,.95)" : (inFibreOut ? "#ffffff" : CYAN); g.beginPath(); g.arc(px, py, (inFibreOut ? 2.2 : 1.9) * s, 0, 7); g.fill();
+        if (nearFoil) { g.fillStyle = "rgba(255,110,80,.4)"; g.beginPath(); g.arc(dia, cy, 4.5 * s, 0, 7); g.fill(); }
+        g.fillStyle = !out ? "rgba(255,90,60,.95)" : (inFibreOut ? "#ffffff" : "rgba(255,90,60,.95)"); g.beginPath(); g.arc(px, py, (inFibreOut ? 2.2 : 1.9) * s, 0, 7); g.fill();
         if (d > Lf && d < 2 * Lf) { g.fillStyle = AMBER; g.beginPath(); g.arc(xt + (d - Lf), cy + 1 * s, 1.5 * s, 0, 7); g.fill(); }
       }
       if (!narrow) {
@@ -198,19 +198,19 @@
       var wave = function (xa, xb, y, col, fn, lw) { g.strokeStyle = col; g.lineWidth = (lw || 1.3) * s; g.beginPath(); for (var x = xa; x <= xb; x += 1.2 * s) { var v = fn(x); x === xa ? g.moveTo(x, y - v * amp) : g.lineTo(x, y - v * amp); } g.stroke(); };
       // two returning beams only: the foil reflection crosses the cavity, passes the tip and superimposes on the tip reflection inside the fibre
       amp = Math.min(rowH * 0.75, (iy1 - iy0) * 0.13); var yW = iyc - 2 * s, Asum = Math.sqrt(2 + 2 * Math.cos(phi));
-      var aT = function (x) { return t5 + kd * xT - kd * (x - xT); };
-      wave(xF, ix1 - 3 * s, yW, CYAN, function (x) { return Math.sin(aT(x) - phi); }, 1.5);
+      var RED = "rgba(255,90,60,.95)", aT = function (x) { return t5 + kd * xT - kd * (x - xT); };
+      wave(xF, ix1 - 3 * s, yW, RED, function (x) { return Math.sin(aT(x) - phi); }, 1.5);
       wave(xT, ix1 - 3 * s, yW, AMBER, function (x) { return Math.sin(aT(x)); }, 1.5);
       // after the tip both reflections travel together; their sum is the interference signal sent to the detector
       wave(xT, ix1 - 3 * s, yW, "rgba(255,255,255,.95)", function (x) { return Math.sin(aT(x)) + Math.sin(aT(x) - phi); }, 2.2);
       g.fillStyle = AMBER; g.beginPath(); g.arc(xT, yW - Math.sin(aT(xT)) * amp, 2.2 * s, 0, 7); g.fill();
-      g.fillStyle = CYAN; g.beginPath(); g.arc(xF, yW - Math.sin(aT(xF) - phi) * amp, 2.2 * s, 0, 7); g.fill();
+      g.fillStyle = RED; g.beginPath(); g.arc(xF, yW - Math.sin(aT(xF) - phi) * amp, 2.2 * s, 0, 7); g.fill();
       var arr = function (x, y, col) { g.strokeStyle = col; g.lineWidth = 1.2 * s; g.beginPath(); g.moveTo(x - 8 * s, y); g.lineTo(x, y); g.moveTo(x - 3 * s, y - 3 * s); g.lineTo(x, y); g.lineTo(x - 3 * s, y + 3 * s); g.stroke(); };
-      arr((xF + xT) / 2 + 4 * s, yW + amp + 7 * s, CYAN); arr(ix1 - 8 * s, yW + amp + 7 * s, "rgba(230,237,246,.7)");
+      arr((xF + xT) / 2 + 4 * s, yW + amp + 7 * s, RED); arr(ix1 - 8 * s, yW + amp + 7 * s, "rgba(230,237,246,.7)");
       g.fillStyle = "rgba(230,237,246,.6)"; var lx = (xF + xT) / 2;
       g.textAlign = "center"; if (!narrow) g.fillText("L", lx, iy1 - 20 * s); g.textAlign = "left";
       var lgx = xF + 8 * s, lgy = iy1 - 6 * s;
-      [[narrow ? "tip" : "tip ~4%", AMBER], ["foil", CYAN], ["sum", "#fff"], [phi < 1 || phi > 5.28 ? "in phase" : (phi > 2.14 && phi < 4.14 ? "cancelling" : "partial"), "rgba(230,237,246,.75)"]].forEach(function (lg) { g.fillStyle = lg[1]; g.fillText(lg[0], lgx, lgy); lgx += g.measureText(lg[0] + "  ").width; });
+      [["tip", AMBER], ["foil", RED], ["sum", "#fff"], [phi < 1 || phi > 5.28 ? "in phase" : (phi > 2.14 && phi < 4.14 ? "cancelling" : "partial"), "rgba(230,237,246,.75)"]].forEach(function (lg) { g.fillStyle = lg[1]; g.fillText(lg[0], lgx, lgy); lgx += g.measureText(lg[0] + "  ").width; });
       badge(3, ix0 + 9 * s, iy0 + 9 * s, "Δφ = 4πL/λ = " + phi.toFixed(2) + " rad");
       var bwI = 34 * s, bxI = ix1 - bwI - 6 * s, byI = iy0 + 6 * s;
       g.fillStyle = "rgba(230,237,246,.1)"; g.fillRect(bxI, byI, bwI, 5 * s); g.fillStyle = "#fff"; g.fillRect(bxI, byI, bwI * Asum * Asum / 4, 5 * s);
