@@ -163,12 +163,18 @@
       g.strokeStyle = "rgba(190,230,255,.95)"; g.lineWidth = 1.6 * s; g.beginPath(); g.moveTo(xt, cy - fr); g.lineTo(xt, cy + fr); g.stroke();
       // light: in along the core, part reflected at the cleaved tip, the rest crosses the cavity and returns from the foil
       var dia = xfb + bowM;
-      g.strokeStyle = "rgba(255,210,120,.85)"; g.lineWidth = 1.1 * s;
-      g.beginPath(); g.moveTo(xt, cy - 2.5 * s); g.lineTo(dia, cy - 2.5 * s); g.moveTo(dia, cy + 2.5 * s); g.lineTo(xt, cy + 2.5 * s); g.stroke();
-      for (var pp = 0; pp < 4; pp++) {
-        var u1 = (tv * 0.5 + pp / 4) % 1, xin = devR - (devR - xt) * u1, xout = xt + (devR - xt) * u1;
-        g.fillStyle = "rgba(255,90,60,.95)"; g.beginPath(); g.arc(xin, cy - 1 * s, 1.8 * s, 0, 7); g.fill();
-        g.fillStyle = "rgba(255,235,200,.95)"; g.beginPath(); g.arc(xout, cy + 1 * s, 1.8 * s, 0, 7); g.fill();
+      // red pulses run in along the fibre, leave the tip, cross the air gap, bounce off the foil and couple back into the tip
+      // (the gap is drawn on a stretched time scale so the bounce is visible)
+      var Lf = devR - xt, Lc = Math.max(1, xt - dia), CW = Math.max(1, Lf * 0.55 / Lc), tot = 2 * Lf + 2 * Lc * CW;
+      for (var pp = 0; pp < 6; pp++) {
+        var d = ((tv * 0.45 + pp / 6) % 1) * tot, px, py, out = false, al = 0.95;
+        if (d < Lf) { px = devR - d; py = cy - 1 * s; }
+        else if (d < Lf + Lc * CW) { px = xt - (d - Lf) / CW; py = cy - 1 * s; }
+        else if (d < Lf + 2 * Lc * CW) { px = dia + (d - Lf - Lc * CW) / CW; py = cy + 1 * s; out = true; }
+        else { px = xt + (d - Lf - 2 * Lc * CW); py = cy + 1 * s; out = true; }
+        var nearFoil = Math.abs(px - dia) < 2.5 * s;
+        if (nearFoil) { g.fillStyle = "rgba(255,150,110,.35)"; g.beginPath(); g.arc(dia, cy, 4.5 * s, 0, 7); g.fill(); }
+        g.fillStyle = "rgba(255,90,60," + al + ")"; g.beginPath(); g.arc(px, py, 1.9 * s, 0, 7); g.fill();
       }
       if (!narrow) {
         g.fillStyle = "rgba(230,237,246,.55)"; g.textAlign = "center";
