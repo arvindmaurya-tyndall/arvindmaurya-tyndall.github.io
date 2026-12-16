@@ -196,21 +196,35 @@
     var st = setup(box, "Vortices shed by a trapezoidal bluff body load two metal-encapsulated fibre probes across the pipe; the summed wavelength shift is autocorrelated to give the integral time scale and the convection velocity");
     var U = 0.76, vo = readout(st);
     slider(st, "Flow velocity", 0.29, 1.97, 0.01, U, function (x) { return x.toFixed(2) + " m/s · " + (x * Math.PI * 0.0118 * 0.0118 * 3600).toFixed(2) + " m³/h"; }, function (x) { U = x; });
-    note(box, "Illustration of the dual-probe vortex flowmeter (Maurya et al., IEEE Trans. Instrum. Meas. 72, 7006408, 2023). A 6 mm trapezoidal bluff body sheds vortices in a 23.6 mm pipe. Two metal-encapsulated SMF-PCF-SMF needle probes stand across the pipe 6 mm and 21 mm downstream. Each passing vortex loads the probe, which moves by nanometres to microns, and the strain shifts the interference spectrum. One source and one detector record the summed wavelength shift. The first zero crossing of its autocorrelation gives the integral time scale (ITS), and vc = L/ITS with L = 15 mm. The colour map is a simplified vorticity picture, not a CFD result.");
+    note(box, "Illustration of the dual-probe vortex flowmeter (Maurya et al., IEEE Trans. Instrum. Meas. 72, 7006408, 2023). A 6 mm trapezoidal bluff body sheds vortices in a 23.6 mm pipe. Two metal-encapsulated SMF-PCF-SMF needle probes stand across the pipe 6 mm and 21 mm downstream. Each passing vortex loads the probe, which moves by nanometres to microns, and the strain shifts the interference spectrum. One source and one detector record the summed wavelength shift. The first zero crossing of its autocorrelation gives the integral time scale (ITS), and vc = L/ITS with L = 15 mm. Each vortex gains strength over a formation length of about one body width, where P-1 sits, then decays as it travels: its core spreads, so peak vorticity drops faster than circulation, and P-2 sees a weaker, less regular vortex. Decay is slower at higher Reynolds number. The strip above the pipe tracks both quantities. The colour map and decay curves are a simplified model guided by the CFD contours in the paper, not a CFD result.");
     var Dp = 23.6, d = 6, Lb = 4.5, xf0 = 9, xr = xf0 + Lb, xp1 = xr + 6, Ls = 15, xp2 = xp1 + Ls, XL = 75, St = 0.285, KV = 1 / 40, fs = 4000, nu = 1e-6;
     function vc() { return 0.95 * U; }
     function freq() { return St * U / (d / 1000); }
     function amp() { return Math.max(0.5, 22.4 * U - 6.2); } // pm, from the reported amplitude-velocity slope
+    // vortex life cycle along the pipe, in bluff-body widths xi = (x - rear face) / d:
+    // circulation builds up over the formation length (about one width, where P-1 sits), then decays downstream;
+    // the core spreads by turbulent diffusion, so peak vorticity falls faster than circulation.
+    // Higher Reynolds number gives stronger, longer-lived vortices (as in the CFD contours at Re 10 000 and 15 000).
+    var XIF = 1.0;
+    function lam() { return 2 + 2.4 * (U - 0.29) / 1.68; }
+    function gamRaw(x) { var xi = (x - xr) / d; if (xi <= 0) return 0; return (1 - Math.exp(-xi / 0.3)) * Math.exp(-Math.max(0, xi - XIF) / lam()); }
+    function gam(x) { return gamRaw(x) / gamRaw(xr + XIF * d); }
+    function rc2(x) { return 0.64 + 1.5 * Math.max(0, (x - xr) / d); }
+    function wpk(x) { return gam(x) * rc2(xr + XIF * d) / rc2(x); }
+    function gainU() { return 0.62 + 0.38 * (U - 0.29) / 1.68; }
     // ---- signal at the detector (real time) ----
-    var RB = 2048, sh = new Float32Array(RB), wp = 0, ph = 0;
+    var RB = 2048, sh = new Float64Array(RB), wp = 0, ph = 0, ph2 = 0;
     var CB = 6000, comb = new Float32Array(CB), cp = 0, filled = 0, NL = 400, R = new Float32Array(NL + 1), est = { t0: 0, its: 0 }, frames = 0, dlam = 0;
     function sample() {
       var f = freq();
       ph += 2 * Math.PI * f / fs + Math.sqrt(0.3 * f / fs) * gauss();
-      wp = (wp + 1) % RB; sh[wp] = Math.sin(ph);
+      wp = (wp + 1) % RB; sh[wp] = ph;
       var d1 = Math.round(6 / 1000 / vc() * fs), d2 = d1 + Math.round(Ls / 1000 / vc() * fs), A = amp();
-      var s1 = A * sh[(wp - d1 + RB * 4) % RB] + (0.35 + 0.08 * A) * gauss();
-      var s2 = 0.92 * A * sh[(wp - d2 + RB * 4) % RB] + (0.35 + 0.08 * A) * gauss();
+      // P-2 sees the same vortex after it has decayed: smaller load, a little less phase-coherent, more small-scale turbulence
+      var r2 = gam(xp2) / gam(xp1), loss = 1 - r2;
+      ph2 += Math.sqrt(0.02 * loss * f / fs) * gauss() - ph2 * 0.002;
+      var s1 = A * gam(xp1) * Math.sin(sh[(wp - d1 + RB * 4) % RB]) + (0.35 + 0.08 * A) * gauss();
+      var s2 = A * r2 * gam(xp1) * Math.sin(sh[(wp - d2 + RB * 4) % RB] + ph2) + (0.35 + 0.08 * A + 0.12 * A * loss) * gauss();
       dlam = s1 + s2; comb[cp] = dlam; cp = (cp + 1) % CB; filled = Math.min(CB, filled + 1);
     }
     function acf() {
@@ -238,7 +252,7 @@
       vort.forEach(function (v) { v.x += vcv * dt * Math.min(1, 0.35 + v.age * 0.9); v.age += dt; v.y += (v.s * 0.12 * Dp - v.y) * Math.min(1, dt * 0.8); });
       vort = vort.filter(function (v) { return v.x < XL + 6; });
       [xp1, xp2].forEach(function (xp, k) {
-        var q = 0; vort.forEach(function (v) { var rc = 1.8 + Math.min(2, v.age * 0.6); q += -v.s * Math.exp(-Math.pow((v.x - xp) / (rc + 1.2), 2)) * Math.exp(-v.age / 9); });
+        var q = 0; vort.forEach(function (v) { var rc = Math.sqrt(rc2(v.x)); q += -v.s * gam(v.x) * Math.exp(-Math.pow((v.x - xp) / (rc + 1.2), 2)); });
         defl[k] += (q - defl[k]) * Math.min(1, dt * 10);
       });
     }
@@ -246,7 +260,8 @@
       var b = [], grow = phv;
       // shed vortices: a core plus a rolled-up spiral arm, decaying downstream
       vort.forEach(function (v, n) {
-        var rc = 1.6 + Math.min(1.8, v.age * 0.5), G = Math.exp(-v.age / 9);
+        var rc = Math.sqrt(rc2(v.x)) * 1.15, G = gainU() * Math.pow(wpk(v.x), 0.6);
+        if (G < 0.015) return;
         b.push({ x: v.x, y: v.y, r: rc * 0.55, g: 1.15 * G });
         for (var k = 0; k < 16; k++) {
           var th = k / 16 * 3.4 * Math.PI, rr = rc * (0.35 + 0.75 * k / 16), a = -v.s * (th + v.age * 1.4) + (v.s > 0 ? Math.PI : 0);
@@ -293,7 +308,7 @@
       var g = st.g, s = st.s, W = st.W, H = st.H, narrow = W / s < 520;
       g.fillStyle = "#050c17"; g.fillRect(0, 0, W, H); mono(g, s, 9.5);
       // pipe with vorticity
-      var lead = 18 * s, pipeH = Math.min(H * 0.44, (W - 16 * s) / XL * Dp), ppm = pipeH / Dp, ox = (W - XL * ppm) / 2, top = lead;
+      var bandH = 30 * s, lead = bandH + 26 * s, pipeH = Math.min(H * 0.4, (W - 16 * s) / XL * Dp), ppm = pipeH / Dp, ox = (W - XL * ppm) / 2, top = lead;
       var X = function (mm) { return ox + mm * ppm; }, Y = function (mm) { return top + (mm + Dp / 2) * ppm; };
       renderField();
       g.imageSmoothingEnabled = true; g.drawImage(off, X(0), Y(-Dp / 2), XL * ppm, Dp * ppm);
@@ -304,7 +319,7 @@
       // probes: rigid metal-encapsulated needles across the pipe; the real tip motion is nanometres to microns,
       // so it is shown as a strain glow on the PCF section and a displacement readout, not as visible bending
       [xp1, xp2].forEach(function (xp, k) {
-        var x = X(xp), rw = Math.max(3 * s, 1.3 * ppm), yt = Y(-Dp / 2) - lead + 4 * s, yb = Y(Dp / 2) + 8 * s, q = defl[k];
+        var x = X(xp), rw = Math.max(3 * s, 1.3 * ppm), yt = Y(-Dp / 2) - 15 * s, yb = Y(Dp / 2) + 8 * s, q = defl[k];
         var gr = g.createLinearGradient(x - rw / 2, 0, x + rw / 2, 0);
         gr.addColorStop(0, "#6b7684"); gr.addColorStop(0.45, "#e9eef4"); gr.addColorStop(1, "#59636f");
         g.fillStyle = gr; g.fillRect(x - rw / 2, yt, rw, yb - yt);
@@ -312,9 +327,28 @@
         g.fillStyle = "rgba(242,160,61," + (0.25 + 0.75 * on).toFixed(2) + ")"; g.fillRect(x - rw * 0.22, y0, rw * 0.44, y1 - y0);
         if (on > 0.05) { g.fillStyle = "rgba(242,160,61," + (0.25 * on).toFixed(2) + ")"; g.beginPath(); g.arc(x, Y(0), rw * 2.2, 0, 7); g.fill(); }
         var nm = Math.abs(q) * (60 + 520 * U * U);
-        g.fillStyle = TXT; g.fillText("P-" + (k + 1), x + rw / 2 + 3 * s, Y(-Dp / 2) - 6 * s);
+        g.fillStyle = TXT; g.fillText("P-" + (k + 1), x + rw / 2 + 3 * s, Y(-Dp / 2) - 6 * s); g.fillStyle = AMBER; g.fillText("Γ " + Math.round(gam(xp) * 100) + "%", x + rw / 2 + 3 * s + g.measureText("P-1 ").width, Y(-Dp / 2) - 6 * s);
         g.fillStyle = "rgba(230,237,246,.85)"; g.fillText((nm >= 1000 ? (nm / 1000).toFixed(2) + " µm" : nm.toFixed(0) + " nm"), x + rw / 2 + 3 * s, Y(Dp / 2) - 4 * s);
       });
+      // decay strip: circulation and peak vorticity of a vortex along the pipe, aligned with the drawing below
+      var bb = 6 * s + bandH, bh = bandH - 4 * s;
+      g.strokeStyle = GRID; g.lineWidth = 1 * s; g.beginPath(); g.moveTo(X(xr), bb); g.lineTo(X(XL), bb); g.stroke();
+      [[gam, AMBER], [wpk, CYAN]].forEach(function (cv, k) {
+        g.beginPath();
+        for (var xm = xr; xm <= XL + 0.01; xm += 0.5) { var py = bb - Math.min(1, cv[0](xm)) * bh; xm === xr ? g.moveTo(X(xm), py) : g.lineTo(X(xm), py); }
+        if (!k) { g.lineTo(X(XL), bb); g.lineTo(X(xr), bb); g.closePath(); g.fillStyle = "rgba(242,160,61,.12)"; g.fill(); }
+        g.strokeStyle = cv[1]; g.lineWidth = 1.4 * s; g.stroke();
+      });
+      g.textAlign = "right";
+      g.fillStyle = AMBER; g.fillText(narrow ? "Γ" : "Γ circulation", X(xr) - 4 * s, bb - bh + 8 * s);
+      g.fillStyle = CYAN; g.fillText(narrow ? "ω" : "ω peak", X(xr) - 4 * s, bb - 2 * s);
+      g.textAlign = "left";
+      [xp1, xp2].forEach(function (xp, k) {
+        var gv = gam(xp), py = bb - gv * bh;
+        g.strokeStyle = "rgba(230,237,246,.25)"; g.setLineDash([2 * s, 3 * s]); g.beginPath(); g.moveTo(X(xp), bb - bh); g.lineTo(X(xp), Y(-Dp / 2) - 15 * s); g.stroke(); g.setLineDash([]);
+        g.fillStyle = AMBER; g.beginPath(); g.arc(X(xp), py, 2.6 * s, 0, 7); g.fill();
+      });
+      if (!narrow) { g.fillStyle = "rgba(230,237,246,.55)"; g.textAlign = "right"; g.fillText("vortex decay downstream", X(XL), bb - bh + 8 * s); g.textAlign = "left"; }
       // dimensions and labels
       var dy0 = Y(Dp / 2) + 9 * s;
       g.strokeStyle = "rgba(230,237,246,.45)"; g.lineWidth = 1 * s;
