@@ -89,7 +89,7 @@
     slider(st, "Acoustic frequency", 200, 16000, 50, F, function (v) { return v >= 1000 ? (v / 1000).toFixed(2) + " kHz" : v.toFixed(0) + " Hz"; }, function (v) { F = v; dirty = true; });
     slider(st, "Pressure amplitude", 0.1, 2, 0.05, Pk, function (v) { return v.toFixed(2) + " kPa"; }, function (v) { Pk = v; dirty = true; });
     slider(st, "Cavity length", 18, 80, 1, L0, function (v) { return v.toFixed(0) + " µm"; }, function (v) { L0 = v; dirty = true; });
-    note(box, "Illustration after Fig. 1 of Maurya et al., APL Eng. Phys. 1, 016101 (2026). Sound in the liquid presses on a metal diaphragm and excites its fundamental mode. The diaphragm and the cleaved fibre tip form an air cavity of length L, and the two reflections interfere, I = Iin² + Ir² + 2·Iin·Ir·cos(4πL/λ). When L changes the fringes shift. One fringe peak is tracked in real time, so the tracked wavelength follows the acoustic waveform and its FFT gives the frequency. The fringe spacing is FSR = λ²/2nL, and sensitivity grows with FSR (about 179 pm/kPa per nm of FSR in the paper), so cavity length sets the sensitivity. Motion is slowed and the diaphragm bow is exaggerated for display.");
+    note(box, "Illustration after Fig. 1 of Maurya et al., APL Eng. Phys. 1, 016101 (2026). Sound travelling through the liquid reaches a 90 µm metal foil glued over the 6 mm hole of a square flange and excites its fundamental mode. Behind the foil, the cleaved fibre in an FC connector ferrule faces it across an air cavity of length L. Light is partly reflected at the fibre tip (about 4%) and partly at the foil, and the two returning beams interfere, I = Iin² + Ir² + 2·Iin·Ir·cos(4πL/λ). When L changes the fringes shift. One fringe peak is tracked in real time, so the tracked wavelength follows the acoustic waveform and its FFT gives the frequency. The fringe spacing is FSR = λ²/2nL, and sensitivity grows with FSR (about 179 pm/kPa per nm of FSR in the paper), so cavity length sets the sensitivity. Motion is slowed and the diaphragm bow is exaggerated for display.");
     var VIS = 0.9, lastT = 0, tv = 0, fftDb = null, fftF = 0, NB = 0, FMAX = 20000;
     function fsr() { return 1550 * 1550 / (2 * L0 * 1000); }       // nm, n = 1 (air cavity)
     function sens() { return 0.179 * fsr(); }                       // nm per kPa
@@ -114,60 +114,98 @@
       g.fillStyle = "#050c17"; g.fillRect(0, 0, W, H); mono(g, s, 9.5);
       var ph = 2 * Math.PI * VIS * tv, pNow = Pk * Math.sin(ph), dL = dLof(pNow), lam0 = peak(0), lam = peak(dL), dlam = lam - lam0;
       var badge = function (n, x, y, label) { g.fillStyle = AMBER; g.beginPath(); g.arc(x, y, 6.5 * s, 0, 7); g.fill(); g.fillStyle = "#050c17"; g.textAlign = "center"; g.fillText(String(n), x, y + 3.3 * s); g.textAlign = "left"; if (label) { g.fillStyle = TXT; g.fillText(label, x + 10 * s, y + 3.3 * s); } };
-      // ---------- top: water, diaphragm, cavity, sensing head, circulator ----------
-      var tY0 = 22 * s, tY1 = narrow ? H * 0.42 : H * 0.5, cy = (tY0 + tY1) / 2 + 4 * s, hh = (tY1 - tY0) * 0.42;
-      var xd = W * (narrow ? 0.5 : 0.4), wx0 = 8 * s;
-      g.fillStyle = "rgba(40,110,170,.16)"; g.fillRect(wx0, tY0, xd - wx0, tY1 - tY0);
-      // acoustic wave: pressure fronts travelling towards the diaphragm (display wavelength), and the pressure waveform
-      var lamD = (xd - wx0) / (1.4 + F / 2500), kx = 2 * Math.PI / lamD;
-      for (var xx = wx0; xx < xd - 2 * s; xx += 3 * s) {
-        var pr = Math.sin(ph - kx * (xd - xx)), a2 = 0.12 + 0.5 * Math.max(0, pr);
+      // ---------- top: the real sensor in see-through cross-section, sound arriving from the water ----------
+      // after Fig. S1: FC connector sensing head (ferrule with cleaved fibre) mated to a square flange; 90 µm metal foil over a 6 mm hole
+      var tY0 = 24 * s, devY1 = narrow ? H * 0.25 : H * 0.46, tY1 = narrow ? H * 0.45 : devY1;
+      var cy = (tY0 + devY1) / 2 + 2 * s, half = (devY1 - tY0) / 2 - 2 * s, hh = half * 0.5, fo = half * 0.92;
+      var devR = narrow ? W - 8 * s : W * 0.6, wx0 = 8 * s, uu = (devR - wx0) / 100;
+      var xf = wx0 + 34 * uu, fl = 6 * uu, xt = xf + fl;
+      g.fillStyle = "rgba(40,110,170,.18)"; g.fillRect(wx0, tY0, xf - wx0, devY1 - tY0);
+      // pressure wave travelling towards the foil: p(x, t) = sin(ωt − k(x − x_foil)); at the foil it equals the live pressure
+      var lamD = (xf - wx0) / (1.2 + F / 3000), kx = 2 * Math.PI / lamD;
+      for (var xx = wx0; xx < xf - 1 * s; xx += 3 * s) {
+        var pr = Math.sin(ph - kx * (xx - xf)), a2 = 0.1 + 0.5 * Math.max(0, pr);
         g.fillStyle = "rgba(240,90,70," + a2.toFixed(2) + ")";
-        for (var yy = tY0 + 4 * s; yy < tY1 - 2 * s; yy += 5 * s) g.fillRect(xx, yy, 1.6 * s, 1.6 * s);
+        for (var yy = tY0 + 4 * s; yy < devY1 - 2 * s; yy += 5 * s) g.fillRect(xx, yy, 1.6 * s, 1.6 * s);
       }
       g.strokeStyle = "#6aa8ff"; g.lineWidth = 1.6 * s; g.beginPath();
-      for (xx = wx0; xx <= xd - 3 * s; xx += 2 * s) { var yv = cy - Math.sin(ph - kx * (xd - xx)) * hh * 0.55; xx === wx0 ? g.moveTo(xx, yv) : g.lineTo(xx, yv); }
+      for (xx = wx0; xx <= xf - 2 * s; xx += 2 * s) { var yv = cy - Math.sin(ph - kx * (xx - xf)) * hh * 0.9; xx === wx0 ? g.moveTo(xx, yv) : g.lineTo(xx, yv); }
       g.stroke();
-      badge(1, wx0 + 10 * s, tY0 - 10 * s, narrow ? "sound" : "acoustic pressure");
-      // diaphragm: clamped plate, fundamental mode w(r) = w0 (1 - r²/a²)², bow exaggerated
-      var bow = Math.max(-11 * s, Math.min(11 * s, pNow / (Pk || 1) * 9 * s * Math.min(1, Pk + 0.25))); // inward (towards the fibre) for positive pressure
-      var plate = function (off) { g.beginPath(); for (var j = 0; j <= 30; j++) { var r = -1 + 2 * j / 30, yy2 = cy + r * hh, xb = xd + off + bow * Math.pow(1 - r * r, 2); j ? g.lineTo(xb, yy2) : g.moveTo(xb, yy2); } };
-      g.lineWidth = 4 * s; var mg = g.createLinearGradient(0, cy - hh, 0, cy + hh); mg.addColorStop(0, "#7d8794"); mg.addColorStop(0.5, "#eef2f6"); mg.addColorStop(1, "#6f7985"); g.strokeStyle = mg; plate(0); g.stroke();
-      var hot = Math.abs(pNow) / 2; g.lineWidth = 2 * s; g.strokeStyle = "rgba(242,120,60," + (0.2 + 0.8 * hot).toFixed(2) + ")"; g.beginPath();
-      for (var j2 = 10; j2 <= 20; j2++) { var r2 = -1 + 2 * j2 / 30, xb2 = xd + bow * Math.pow(1 - r2 * r2, 2); j2 === 10 ? g.moveTo(xb2, cy + r2 * hh) : g.lineTo(xb2, cy + r2 * hh); } g.stroke();
-      g.fillStyle = "#9aa6b4"; g.fillRect(xd - 3 * s, cy - hh - 6 * s, 9 * s, 6 * s); g.fillRect(xd - 3 * s, cy + hh, 9 * s, 6 * s);
-      badge(2, xd - 2 * s, tY0 - 10 * s, narrow ? "" : "diaphragm");
-      // cavity and fibre tip
-      var gap = 26 * s, xt = xd + gap, fw = 9 * s;
-      g.fillStyle = "rgba(230,237,246,.05)"; g.fillRect(xd + 3 * s, cy - hh * 0.55, gap - 3 * s, hh * 1.1);
-      g.fillStyle = "#c9d1db"; g.fillRect(xt, cy - fw, (narrow ? 16 : 26) * s, 2 * fw);
-      g.fillStyle = "#3b4654"; var xh = xt + (narrow ? 16 : 26) * s; g.fillRect(xh, cy - fw * 1.6, (narrow ? 14 : 22) * s, 3.2 * fw);
-      for (var q = 0; q < 5; q++) { g.fillStyle = "rgba(230,237,246,.25)"; g.fillRect(xh + (2 + q * (narrow ? 2.4 : 4)) * s, cy - fw * 1.6, 1 * s, 3.2 * fw); }
-      var xc0 = xh + (narrow ? 14 : 22) * s;
-      // two reflected beams in the cavity: fibre tip (Fresnel, ~4%) and diaphragm
-      g.strokeStyle = "rgba(255,210,120,.9)"; g.lineWidth = 1.3 * s;
-      var dia = xd + 2 * s + bow * 0.98;
-      g.beginPath(); g.moveTo(xt, cy - 3 * s); g.lineTo(dia, cy - 3 * s); g.stroke();
-      g.beginPath(); g.moveTo(dia, cy + 3 * s); g.lineTo(xt, cy + 3 * s); g.stroke();
-      g.fillStyle = "rgba(255,210,120,.9)"; g.beginPath(); g.moveTo(xt - 1 * s, cy + 3 * s); g.lineTo(xt - 5 * s, cy + 0.8 * s); g.lineTo(xt - 5 * s, cy + 5.2 * s); g.fill();
-      g.textAlign = "center"; g.fillStyle = TXT; g.fillText("L", (xd + xt) / 2, cy + hh * 0.55 + 11 * s); g.textAlign = "left";
-      badge(3, (xd + xt) / 2 + 4 * s, tY1 + 12 * s, (dL >= 0 ? "+" : "−") + Math.abs(dL).toFixed(0) + " nm");
-      // fibre to circulator, source and spectrometer, with light pulses
-      var xcir = narrow ? W - 22 * s : W * 0.74, ycir = cy;
-      g.strokeStyle = "#e8d468"; g.lineWidth = 2.2 * s; g.beginPath(); g.moveTo(xc0, cy); g.lineTo(xcir - 8 * s, cy); g.stroke();
-      g.strokeStyle = "rgba(230,237,246,.7)"; g.lineWidth = 1.2 * s; g.beginPath(); g.arc(xcir, ycir, 8 * s, 0, 7); g.stroke();
-      g.beginPath(); g.arc(xcir, ycir, 4 * s, -2.4, 1.6); g.stroke();
-      var ySrc = tY0 + 2 * s, ySpc = tY1 - 2 * s, xbx = narrow ? xcir : W * 0.86;
-      g.strokeStyle = "#e8d468"; g.lineWidth = 2.2 * s;
-      g.beginPath(); g.moveTo(xcir + 6 * s, ycir - 6 * s); g.quadraticCurveTo(xbx, ycir - 6 * s, xbx, ySrc + 14 * s); g.stroke();
-      g.beginPath(); g.moveTo(xcir + 6 * s, ycir + 6 * s); g.quadraticCurveTo(xbx, ycir + 6 * s, xbx, ySpc - 14 * s); g.stroke();
-      var pulse = function (x0, y0, x1, y1, u) { g.fillStyle = "rgba(255,90,60,.95)"; g.beginPath(); g.arc(x0 + (x1 - x0) * u, y0 + (y1 - y0) * u, 2.2 * s, 0, 7); g.fill(); };
-      for (var pp = 0; pp < 3; pp++) { var u = ((tv * 0.6 + pp / 3) % 1); pulse(xcir - 8 * s, cy - 2.5 * s, xc0, cy - 2.5 * s, u); pulse(xc0, cy + 2.5 * s, xcir - 8 * s, cy + 2.5 * s, u); }
-      if (!narrow) {
-        g.fillStyle = "#1b2a3d"; g.fillRect(xbx - 50 * s, ySrc, 100 * s, 14 * s); g.fillRect(xbx - 50 * s, ySpc - 14 * s, 100 * s, 14 * s);
-        g.fillStyle = TXT; g.textAlign = "center"; g.fillText("broadband source", xbx, ySrc + 10 * s); g.fillText("spectrometer", xbx, ySpc - 4 * s);
-        g.fillText("port 1", xcir + 26 * s, ycir - 14 * s); g.fillText("port 3", xcir + 26 * s, ycir + 20 * s); g.fillText("port 2", (xc0 + xcir) / 2, cy - 8 * s); g.textAlign = "left";
+      g.strokeStyle = "rgba(230,237,246,.7)"; g.lineWidth = 1.2 * s;
+      for (var ar = 0; ar < 3; ar++) { var axp = wx0 + (xf - wx0) * (0.2 + 0.3 * ar), ayp = devY1 - 7 * s; g.beginPath(); g.moveTo(axp - 8 * s, ayp); g.lineTo(axp + 4 * s, ayp); g.moveTo(axp + 1 * s, ayp - 3 * s); g.lineTo(axp + 4 * s, ayp); g.lineTo(axp + 1 * s, ayp + 3 * s); g.stroke(); }
+      badge(1, wx0 + 8 * s, tY0 - 11 * s, narrow ? "sound in" : "sound arrives");
+      // square flange (see-through metal) with the foil glued on its water side
+      var metal = function (x, y, w, h) { var gr = g.createLinearGradient(0, y, 0, y + h); gr.addColorStop(0, "rgba(150,162,176,.55)"); gr.addColorStop(0.5, "rgba(225,232,240,.45)"); gr.addColorStop(1, "rgba(120,132,146,.55)"); g.fillStyle = gr; g.fillRect(x, y, w, h); g.strokeStyle = "rgba(230,237,246,.6)"; g.lineWidth = 1 * s; g.strokeRect(x, y, w, h); };
+      metal(xf, cy - fo, fl, fo - hh); metal(xf, cy + hh, fl, fo - hh);
+      g.fillStyle = "rgba(230,237,246,.04)"; g.fillRect(xf, cy - hh, fl, 2 * hh);
+      var bowM = pNow / (Pk || 1) * Math.min(1, Pk + 0.25) * fl * 0.42;
+      g.fillStyle = "rgba(242,160,61,.35)"; g.fillRect(xf - 1.6 * s, cy - fo, 1.6 * s, fo - hh); g.fillRect(xf - 1.6 * s, cy + hh, 1.6 * s, fo - hh);
+      g.strokeStyle = "#eef3f8"; g.lineWidth = 2.2 * s; g.beginPath();
+      for (var jj = 0; jj <= 40; jj++) { var yy3 = cy - fo + 2 * fo * jj / 40, rr = (yy3 - cy) / hh, xb = xf - 2.6 * s + (Math.abs(rr) < 1 ? bowM * Math.pow(1 - rr * rr, 2) : 0); jj ? g.lineTo(xb, yy3) : g.moveTo(xb, yy3); }
+      g.stroke();
+      g.strokeStyle = "rgba(242,120,60," + (0.25 + 0.75 * Math.abs(pNow) / 2).toFixed(2) + ")"; g.lineWidth = 2 * s; g.beginPath();
+      for (jj = 0; jj <= 20; jj++) { var r3 = -0.6 + 1.2 * jj / 20, xb3 = xf - 2.6 * s + bowM * Math.pow(1 - r3 * r3, 2); jj ? g.lineTo(xb3, cy + r3 * hh) : g.moveTo(xb3, cy + r3 * hh); }
+      g.stroke();
+      badge(2, xf - 1 * s, tY0 - 11 * s, narrow ? "" : "diaphragm");
+      // FC sensing head, drawn see-through: coupling nut, body, crimp sleeve, boot, cable; ferrule and fibre visible inside
+      var nh = Math.min(fo * 0.98, hh * 1.7), ghost = function (x, y, w, h, fill) { g.fillStyle = fill || "rgba(200,212,226,.09)"; g.fillRect(x, y, w, h); g.strokeStyle = "rgba(220,230,240,.45)"; g.lineWidth = 1 * s; g.strokeRect(x, y, w, h); };
+      ghost(xt, cy - nh, 20 * uu, 2 * nh);
+      g.strokeStyle = "rgba(220,230,240,.14)"; for (var kn = 1; kn < 10; kn++) { var xk = xt + 20 * uu * kn / 10; g.beginPath(); g.moveTo(xk, cy - nh); g.lineTo(xk, cy + nh); g.stroke(); }
+      ghost(xt + 20 * uu, cy - nh * 0.62, 12 * uu, 2 * nh * 0.62);
+      ghost(xt + 32 * uu, cy - nh * 0.36, 6 * uu, 2 * nh * 0.36);
+      var bx0 = xt + 38 * uu, bx1 = xt + 54 * uu;
+      g.fillStyle = "rgba(235,110,60,.22)"; g.strokeStyle = "rgba(240,140,90,.7)"; g.beginPath(); g.moveTo(bx0, cy - nh * 0.4); g.lineTo(bx1, cy - nh * 0.18); g.lineTo(bx1, cy + nh * 0.18); g.lineTo(bx0, cy + nh * 0.4); g.closePath(); g.fill(); g.stroke();
+      for (var rb = 1; rb < 6; rb++) { var xr2 = bx0 + (bx1 - bx0) * rb / 6, hr = nh * (0.4 - 0.22 * rb / 6); g.beginPath(); g.moveTo(xr2, cy - hr); g.lineTo(xr2, cy + hr); g.stroke(); }
+      g.fillStyle = "rgba(232,212,104,.35)"; g.fillRect(bx1, cy - 2.4 * s, devR - bx1, 4.8 * s);
+      var fr = hh * 0.42;
+      g.fillStyle = "rgba(245,245,240,.28)"; g.fillRect(xt, cy - fr, 30 * uu, 2 * fr); g.strokeStyle = "rgba(245,245,240,.75)"; g.strokeRect(xt, cy - fr, 30 * uu, 2 * fr);
+      g.fillStyle = "rgba(150,200,240,.35)"; g.fillRect(xt, cy - 1.8 * s, devR - xt, 3.6 * s);
+      g.strokeStyle = "rgba(255,120,90,.95)"; g.lineWidth = 1 * s; g.beginPath(); g.moveTo(xt, cy); g.lineTo(devR, cy); g.stroke();
+      g.strokeStyle = "rgba(190,230,255,.95)"; g.lineWidth = 1.6 * s; g.beginPath(); g.moveTo(xt, cy - fr); g.lineTo(xt, cy + fr); g.stroke();
+      // light: in along the core, part reflected at the cleaved tip, the rest crosses the cavity and returns from the foil
+      var dia = xf - 1.6 * s + bowM;
+      g.strokeStyle = "rgba(255,210,120,.85)"; g.lineWidth = 1.1 * s;
+      g.beginPath(); g.moveTo(xt, cy - 2.5 * s); g.lineTo(dia, cy - 2.5 * s); g.moveTo(dia, cy + 2.5 * s); g.lineTo(xt, cy + 2.5 * s); g.stroke();
+      for (var pp = 0; pp < 4; pp++) {
+        var u1 = (tv * 0.5 + pp / 4) % 1, xin = devR - (devR - xt) * u1, xout = xt + (devR - xt) * u1;
+        g.fillStyle = "rgba(255,90,60,.95)"; g.beginPath(); g.arc(xin, cy - 1 * s, 1.8 * s, 0, 7); g.fill();
+        g.fillStyle = "rgba(255,235,200,.95)"; g.beginPath(); g.arc(xout, cy + 1 * s, 1.8 * s, 0, 7); g.fill();
       }
+      if (!narrow) {
+        g.fillStyle = "rgba(230,237,246,.55)"; g.textAlign = "center";
+        g.textAlign = "right"; g.fillText("flange", xt - 1 * s, devY1 + 10 * s); g.textAlign = "left"; g.fillText("ferrule · FC connector", xt + 3 * s, devY1 + 10 * s);
+        g.textAlign = "center"; g.fillText("boot", (bx0 + bx1) / 2, devY1 + 10 * s); g.textAlign = "left";
+      }
+      // zoom: the two reflections and their interference
+      var ix0 = narrow ? 8 * s : W * 0.635, ix1 = W - 8 * s, iy0 = narrow ? devY1 + 22 * s : tY0, iy1 = narrow ? tY1 - 4 * s : devY1;
+      g.strokeStyle = "rgba(230,237,246,.18)"; g.setLineDash([2 * s, 3 * s]); g.beginPath();
+      if (narrow) { g.moveTo(xf, cy + hh); g.lineTo(ix0, iy0); g.moveTo(xt, cy + hh); g.lineTo(ix1, iy0); } else { g.moveTo(xt, cy - hh); g.lineTo(ix0, iy0); g.moveTo(xt, cy + hh); g.lineTo(ix0, iy1); }
+      g.stroke(); g.setLineDash([]);
+      g.fillStyle = "#08121f"; g.fillRect(ix0, iy0, ix1 - ix0, iy1 - iy0); g.strokeStyle = "rgba(230,237,246,.3)"; g.lineWidth = 1 * s; g.strokeRect(ix0, iy0, ix1 - ix0, iy1 - iy0);
+      var iw = ix1 - ix0, xT = ix0 + iw * 0.4, bowI = bowM / (fl * 0.42) * 7 * s, xF = ix0 + 16 * s + bowI, iyc = (iy0 + iy1) / 2 + 5 * s, rowH = Math.min(11 * s, (iy1 - iy0 - 26 * s) / 4.4);
+      g.fillStyle = "rgba(150,200,240,.10)"; g.fillRect(xT, iy0 + 16 * s, ix1 - 2 * s - xT, iy1 - iy0 - 20 * s);
+      g.strokeStyle = "rgba(190,230,255,.9)"; g.lineWidth = 1.5 * s; g.beginPath(); g.moveTo(xT, iy0 + 16 * s); g.lineTo(xT, iy1 - 4 * s); g.stroke();
+      g.strokeStyle = "#eef3f8"; g.lineWidth = 2.4 * s; g.beginPath();
+      for (jj = 0; jj <= 20; jj++) { var yq = iy0 + 16 * s + (iy1 - iy0 - 20 * s) * jj / 20, rq = (yq - (iy0 + iy1) / 2 - 6 * s) / ((iy1 - iy0) / 2); var xq = ix0 + 16 * s + bowI * Math.max(0, 1 - rq * rq); jj ? g.lineTo(xq, yq) : g.moveTo(xq, yq); }
+      g.stroke();
+      var phiT = 4 * Math.PI * (L0 * 1000 + dL) / 1550, phi = ((phiT % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+      var kd = 2 * Math.PI / (13 * s), wd = 5, amp = rowH * 0.36, t5 = tv * wd;
+      var wave = function (xa, xb, y, col, fn, lw) { g.strokeStyle = col; g.lineWidth = (lw || 1.3) * s; g.beginPath(); for (var x = xa; x <= xb; x += 1.2 * s) { var v = fn(x); x === xa ? g.moveTo(x, y - v * amp) : g.lineTo(x, y - v * amp); } g.stroke(); };
+      var yI = iyc - 1.5 * rowH, y1 = iyc - 0.5 * rowH, y2 = iyc + 0.5 * rowH, yS = iyc + 1.6 * rowH;
+      wave(xF, ix1 - 3 * s, yI, "rgba(255,90,60,.95)", function (x) { return Math.sin(kd * x + t5); });
+      wave(xT, ix1 - 3 * s, y1, AMBER, function (x) { return Math.sin(t5 + kd * xT - kd * (x - xT)); });
+      wave(xF, ix1 - 3 * s, y2, CYAN, function (x) { return Math.sin(t5 + kd * xT - kd * (x - xT) - phi); });
+      var Asum = Math.sqrt(2 + 2 * Math.cos(phi));
+      wave(xT, ix1 - 3 * s, yS, "#ffffff", function (x) { var a = t5 + kd * xT - kd * (x - xT); return 0.55 * (Math.sin(a) + Math.sin(a - phi)); }, 1.6);
+      g.fillStyle = AMBER; g.beginPath(); g.arc(xT, y1, 2.2 * s, 0, 7); g.fill(); g.fillStyle = CYAN; g.beginPath(); g.arc(xF, y2, 2.2 * s, 0, 7); g.fill();
+      g.fillStyle = "rgba(230,237,246,.6)"; var lx = (xF + xT) / 2;
+      g.textAlign = "center"; g.fillText("L", lx, iy1 - 20 * s); g.textAlign = "left";
+      var lgx = xF + 8 * s, lgy = iy1 - 6 * s;
+      [["in", "rgba(255,90,60,.95)"], ["tip ~4%", AMBER], ["foil", CYAN], ["sum", "#fff"]].forEach(function (lg) { g.fillStyle = lg[1]; g.fillText(lg[0], lgx, lgy); lgx += g.measureText(lg[0] + "  ").width; });
+      badge(3, ix0 + 9 * s, iy0 + 9 * s, "Δφ = 4πL/λ = " + phi.toFixed(2) + " rad");
+      var bwI = 34 * s, bxI = ix1 - bwI - 6 * s, byI = iy0 + 6 * s;
+      g.fillStyle = "rgba(230,237,246,.1)"; g.fillRect(bxI, byI, bwI, 5 * s); g.fillStyle = "#fff"; g.fillRect(bxI, byI, bwI * Asum * Asum / 4, 5 * s);
+      g.fillStyle = "rgba(230,237,246,.55)"; g.textAlign = "right"; g.fillText("I", bxI - 3 * s, byI + 5 * s); g.textAlign = "left";
       // ---------- bottom panels ----------
       var bY0 = tY1 + 34 * s, x0 = 8 * s, x3 = W - 8 * s, gp = 14 * s, pS, pT, pF, rS, rB;
       if (narrow) { var mid = bY0 + (H - 14 * s - bY0) * 0.48; rS = [bY0, mid - 14 * s]; rB = [mid + 26 * s, H - 14 * s]; pS = [x0, x3]; pT = [x0, (x0 + x3) / 2 - gp / 2]; pF = [(x0 + x3) / 2 + gp / 2, x3]; }
