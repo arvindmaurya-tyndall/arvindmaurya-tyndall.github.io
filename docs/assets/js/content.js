@@ -154,10 +154,10 @@ window.SITE_CONTENT = {
      "link": "https://doi.org/10.1364/OL.531327"
     },
     {
-     "src": "figures/ol-afm.jpg",
-     "caption": "AFM image of the calibration sample",
-     "credit": "A. K. Maurya et al., Opt. Lett. 49, 3588 (2024), Supplement 1. Licensed under CC BY 4.0.",
-     "link": "https://doi.org/10.1364/OL.531327"
+     "src": "figures/jpd-imaging.jpg",
+     "caption": "Imaging a microstructured glass grid: optical micrograph, 3D surface map and 2D height image with line profile",
+     "credit": "A. K. Maurya, G. Bartarya and R. Jha, J. Phys. D: Appl. Phys. 58, 325102 (2025). Author’s figure; © 2025 IOP Publishing Ltd.",
+     "link": "https://doi.org/10.1088/1361-6463/adf5cf"
     }
    ]
   },
@@ -301,7 +301,7 @@ window.SITE_CONTENT = {
    "date": "2026",
    "type": "Poster",
    "title": "Computational Vernier enhanced Fabry–Perot wrist patch for ultra-sensitive pulse monitoring",
-   "authors": "A. K. Maurya, R. Jha",
+   "authors": "A. K. Maurya, P. Mishra, R. Jha",
    "venue": "Frontiers in Optics + Laser Science 2026 (FiO, LS), Charlotte, North Carolina, USA",
    "details": "JTu4A.38"
   }
