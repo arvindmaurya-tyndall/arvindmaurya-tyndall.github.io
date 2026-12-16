@@ -391,19 +391,22 @@ window.SITE_CONTENT = {
    "period": "2021 – 2026",
    "title": "PhD, Physics",
    "place": "Indian Institute of Technology Bhubaneswar, India",
-   "note": "Nanophotonics and Plasmonics Laboratory, supervised by Prof. Rajan Jha"
+   "note": "Nanophotonics and Plasmonics Laboratory, supervised by Prof. Rajan Jha",
+   "thesis": "Development of Reconfigurable Fiber Interferometric Architectures and Computational Frameworks for Industrial Metrology"
   },
   {
    "period": "2017 – 2019",
    "title": "MSc, Physics",
    "place": "University of Lucknow, India",
-   "note": ""
+   "note": "",
+   "thesis": ""
   },
   {
    "period": "2014 – 2017",
    "title": "BSc, Physics",
    "place": "ANDKPG College, Babhnan-Gonda, India",
-   "note": ""
+   "note": "",
+   "thesis": ""
   }
  ],
  "awards": [

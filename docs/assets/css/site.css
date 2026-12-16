@@ -192,3 +192,4 @@ h2{font-size:clamp(26px,3vw,34px);margin:0;font-weight:600;letter-spacing:-.01em
   .das-scene{height:140px}.das-wf{height:180px}
   .demo canvas{height:190px}
 }
+.tl .th{margin:4px 0 0;font-size:14px;color:var(--ink2);font-style:italic}

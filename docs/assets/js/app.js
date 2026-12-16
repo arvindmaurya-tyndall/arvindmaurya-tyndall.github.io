@@ -221,6 +221,7 @@
       d.appendChild(el("p", "ti", x.title));
       var place = [x.place, x.note].filter(Boolean).join(" · ");
       if (place) d.appendChild(el("p", "pl", place));
+      if (x.thesis) d.appendChild(el("p", "th", "Thesis: " + x.thesis));
       li.appendChild(d);
       ul.appendChild(li);
     });
