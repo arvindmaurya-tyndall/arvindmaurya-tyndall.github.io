@@ -42,7 +42,7 @@ button{font:inherit;cursor:pointer}
 .top::before{content:"";position:absolute;inset:0;background-image:linear-gradient(var(--line-d) 1px,transparent 1px),linear-gradient(90deg,var(--line-d) 1px,transparent 1px);background-size:56px 56px;opacity:.25;mask-image:radial-gradient(ellipse at 70% 30%,#000 10%,transparent 70%);-webkit-mask-image:radial-gradient(ellipse at 70% 30%,#000 10%,transparent 70%);pointer-events:none}
 .hero{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:clamp(28px,4vw,56px);align-items:center;min-height:100vh;padding-top:96px;padding-bottom:64px}
 .id{display:flex;gap:20px;align-items:flex-start;margin-bottom:22px}
-.avatar{width:88px;height:110px;object-fit:cover;border-radius:10px;border:1px solid var(--line-d);flex:none;background:var(--night3)}
+.avatar{width:104px;height:130px;object-fit:cover;border-radius:10px;border:1px solid var(--line-d);flex:none;background:var(--night3)}
 .eyebrow{font:500 12px/1.5 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--amber);margin:2px 0 10px}
 h1{font-size:clamp(34px,4.6vw,58px);line-height:1.04;margin:0 0 10px;font-weight:600;letter-spacing:-.02em}
 .role{margin:0;font-size:15px;line-height:1.5}
