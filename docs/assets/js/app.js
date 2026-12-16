@@ -1,6 +1,12 @@
 /* Renders the page from window.SITE_CONTENT. Uses textContent only, never innerHTML. */
 (function () {
   "use strict";
+  /* open at the top on every load or refresh, unless the address points to a section */
+  if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+  if (!location.hash) {
+    var toTop = function () { var h = document.documentElement, b = h.style.scrollBehavior; h.style.scrollBehavior = "auto"; window.scrollTo(0, 0); h.style.scrollBehavior = b; };
+    toTop(); window.addEventListener("load", toTop); window.addEventListener("pageshow", function (e) { if (e.persisted) toTop(); });
+  }
   var C = window.SITE_CONTENT || {};
   var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
