@@ -17,7 +17,7 @@
   var events = [], vehicles = [], picks = [];
   var coup = new Float32Array(N), bad = new Uint8Array(N);
   var mu = new Float32Array(N), sd = new Float32Array(N), eSm = new Float32Array(N);
-  var vRow = new Float32Array(N), eRow = new Float32Array(N), zRow = new Float32Array(N), glow = new Float32Array(N);
+  var vRow = new Float32Array(N), eRow = new Float32Array(N), zRow = new Float32Array(N), zAv = new Float32Array(N), glow = new Float32Array(N);
   var vBuf = new Float32Array(N * R), zBuf = new Float32Array(N * R), rowDt = new Float32Array(R), rowMark = new Uint8Array(R);
   var scene, wf, sctx, wctx, off, octx, img, lutS, lutZ, readEl, capEl;
 
@@ -48,7 +48,7 @@
   }
   function buildLuts() {
     lutS = ramp([[0, [214, 250, 255]], [0.15, [79, 209, 224]], [0.4, [10, 40, 60]], [0.5, [5, 12, 23]], [0.6, [70, 40, 10]], [0.85, [255, 176, 72]], [1, [255, 236, 200]]]);
-    lutZ = ramp([[0, [4, 6, 15]], [0.18, [22, 14, 48]], [0.4, [92, 30, 110]], [0.6, [190, 60, 90]], [0.78, [240, 120, 60]], [0.9, [252, 190, 90]], [1, [254, 244, 210]]]);
+    lutZ = ramp([[0, [68, 1, 84]], [0.13, [71, 44, 122]], [0.25, [59, 82, 139]], [0.38, [44, 113, 142]], [0.5, [33, 145, 140]], [0.63, [39, 173, 129]], [0.75, [92, 200, 99]], [0.88, [170, 220, 50]], [1, [253, 231, 37]]]); // viridis
   }
   /* cable coupling: smooth variation plus a few poorly coupled or noisy channels */
   function buildCoupling() {
@@ -133,6 +133,11 @@
       if (z < 1.5 || warming) { mu[i] += a * (le - mu[i]); sd[i] += a * (Math.abs(le - mu[i]) * 1.25 - sd[i]); }
       zRow[i] = z;
     }
+    // averaged view: 3-channel mean, then a running mean over a few rows
+    for (i = 0; i < N; i++) {
+      var zm = (zRow[Math.max(0, i - 1)] + zRow[i] + zRow[Math.min(N - 1, i + 1)]) / 3;
+      zAv[i] += (warming ? 0.5 : 0.2) * (zm - zAv[i]);
+    }
   }
 
   function advanceSources() {
@@ -185,16 +190,16 @@
     track();
     vBuf.copyWithin(N, 0, (R - 1) * N); zBuf.copyWithin(N, 0, (R - 1) * N);
     rowDt.copyWithin(1, 0, R - 1); rowMark.copyWithin(1, 0, R - 1);
-    vBuf.set(vRow, 0); zBuf.set(zRow, 0); rowDt[0] = dt(); rowMark[0] = 0;
+    vBuf.set(vRow, 0); zBuf.set(zAv, 0); rowDt[0] = dt(); rowMark[0] = 0;
     var d = img.data;
     d.copyWithin(N * 4, 0, (R - 1) * N * 4);
     paintRow(0);
-    for (var i = 0; i < N; i++) glow[i] = Math.max(glow[i] * 0.9, Math.min(1, (view === "detect" ? (zRow[i] - 2.5) / 4 : Math.abs(vRow[i]) * 2.2 - 0.25)));
+    for (var i = 0; i < N; i++) glow[i] = Math.max(glow[i] * 0.9, Math.min(1, (view === "detect" ? (zAv[i] - 2) / 3 : Math.abs(vRow[i]) * 2.2 - 0.25)));
   }
   function paintRow(r) {
     var d = img.data, o = r * N;
     for (var i = 0; i < N; i++) {
-      var k = view === "detect" ? Math.max(0, Math.min(255, Math.round((zBuf[o + i] + 1) / 7 * 255))) * 3 : Math.max(0, Math.min(255, Math.round(127.5 + vBuf[o + i] / 0.7 * 127.5))) * 3;
+      var k = view === "detect" ? Math.max(0, Math.min(255, Math.round((zBuf[o + i] + 0.5) / 5 * 255))) * 3 : Math.max(0, Math.min(255, Math.round(127.5 + vBuf[o + i] / 0.7 * 127.5))) * 3;
       var lut = view === "detect" ? lutZ : lutS, p = (o + i) * 4;
       d[p] = lut[k]; d[p + 1] = lut[k + 1]; d[p + 2] = lut[k + 2]; d[p + 3] = 255;
     }
@@ -345,7 +350,7 @@
     g.fillStyle = "rgba(5,12,23,.75)"; g.fillRect(bx - 34 * s, by - 13 * s, bw + 38 * s, 30 * s);
     for (var k = 0; k < bw; k++) { var c = Math.round(k / bw * 255) * 3; g.fillStyle = "rgb(" + lut[c] + "," + lut[c + 1] + "," + lut[c + 2] + ")"; g.fillRect(bx + k, by, 1, bh); }
     g.fillStyle = "rgba(230,237,246,.7)"; g.font = (8.5 * s) + "px PlexMono, monospace";
-    if (view === "detect") { g.fillText("z", bx - 12 * s, by + 6 * s); g.fillText("-1", bx, by - 3 * s); g.textAlign = "right"; g.fillText("6", bx + bw, by - 3 * s); }
+    if (view === "detect") { g.fillText("z avg", bx - 32 * s, by + 6 * s); g.fillText("0", bx, by - 3 * s); g.textAlign = "right"; g.fillText("4.5", bx + bw, by - 3 * s); }
     else { g.fillText("strain", bx - 32 * s, by + 6 * s); g.fillText("-", bx, by - 3 * s); g.textAlign = "right"; g.fillText("+", bx + bw, by - 3 * s); }
     g.textAlign = "left";
   }
@@ -372,7 +377,7 @@
     } else {
       m = "Onshore traffic 0 to 1 km · subsea section 1 to 12 km";
     }
-    readEl.textContent = SCALES[scale].txt + "\n" + m;
+    readEl.textContent = (view === "detect" ? SCALES[scale].txt.replace("50 m channels", "averaged") : SCALES[scale].txt) + "\n" + m;
   }
 
   function draw() { if (sctx) { drawScene(); drawWaterfall(); readout(); } }

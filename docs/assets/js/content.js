@@ -192,13 +192,14 @@ window.SITE_CONTENT = {
   {
    "id": "flow",
    "title": "Flow and traffic monitoring",
-   "summary": "Correlation-based fibre interferometers for transit time in fluids, and machine learning for vehicle classification and speed.",
+   "summary": "Fibre interferometers that follow vortex shedding and convection velocity in pipe flow, and buried weigh-in-motion probes with neural networks for vehicle speed, load and class.",
    "keywords": [
-    "Cross-correlation",
-    "Photonic crystal fibre",
+    "Vortex shedding",
+    "Autocorrelation",
+    "Weigh-in-motion",
     "Neural networks"
    ],
-   "demo": "flow",
+   "demo": "vortex,traffic",
    "figures": []
   }
  ],

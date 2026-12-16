@@ -92,11 +92,13 @@
     row.appendChild(txt);
 
     var vis = el("div", "visual");
-    if (r.demo && window.Demos && window.Demos[r.demo]) {
+    String(r.demo || "").split(",").forEach(function (name) {
+      name = name.trim();
+      if (!name || !window.Demos || !window.Demos.hasOwnProperty(name)) return;
       var box = el("div", "demo");
       vis.appendChild(box);
-      try { window.Demos[r.demo](box, reduce); } catch (e) { box.remove(); }
-    }
+      try { window.Demos[name](box, reduce); } catch (e) { box.remove(); }
+    });
     var figs = (r.figures || []).filter(function (f) { return safeLocal(f.src); });
     if (figs.length) {
       var g = el("div", "figs" + (figs.length === 2 ? " solo" : ""));

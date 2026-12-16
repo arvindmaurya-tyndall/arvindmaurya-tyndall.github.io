@@ -117,6 +117,7 @@ h2{font-size:clamp(26px,3vw,34px);margin:0;font-weight:600;letter-spacing:-.01em
 .demo label{display:flex;align-items:center;gap:10px;flex:1 1 220px}
 .demo input[type=range]{flex:1;accent-color:var(--amber);min-width:100px}
 .demo output{font:500 13px var(--mono);color:#fff;min-width:88px;text-align:right}
+.demo.tall canvas{height:300px}
 .demo .cap{font-size:12.5px;color:var(--mute-d);margin:10px 0 0}
 .figs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .figs.solo{grid-template-columns:1fr 1fr}
@@ -202,5 +203,6 @@ h2{font-size:clamp(26px,3vw,34px);margin:0;font-weight:600;letter-spacing:-.01em
   .id{flex-direction:column;gap:14px}
   .das-scene{height:140px}.das-wf{height:180px}
   .demo canvas{height:190px}
+  .demo.tall canvas{height:340px}
 }
 .tl .th{margin:4px 0 0;font-size:14px;color:var(--ink2);font-style:italic}
