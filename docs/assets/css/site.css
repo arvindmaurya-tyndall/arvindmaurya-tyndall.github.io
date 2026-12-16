@@ -121,6 +121,13 @@ h2{font-size:clamp(26px,3vw,34px);margin:0;font-weight:600;letter-spacing:-.01em
 .fig button:hover{border-color:var(--amber2);transform:translateY(-2px)}
 .fig button:focus-visible{outline:2px solid var(--amber2);outline-offset:2px}
 .fig img{width:100%;height:100%;object-fit:contain;padding:6px}
+.vids{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.vid{margin:0}
+.vid video{display:block;width:100%;aspect-ratio:16/9;background:#fff;border:1px solid var(--line);border-radius:8px}
+.vid figcaption{font-size:12.5px;color:var(--mute);margin-top:6px;line-height:1.4}
+.vid .vt{display:block;color:var(--ink2);font-size:13px;margin-bottom:2px}
+.vid .vc{font-size:11.5px}
+@media (max-width:640px){.vids{grid-template-columns:1fr}}
 .fig figcaption{font-size:12.5px;color:var(--mute);margin-top:6px;line-height:1.4}
 
 /* records */

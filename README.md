@@ -14,6 +14,7 @@ docs/                  the published website (served by GitHub Pages)
   assets/js/demos.js   interactive research illustrations
   assets/fonts/        IBM Plex (SIL Open Font Licence)
   figures/             images
+  media/               experiment videos (mp4) and their poster frames
   _headers             security headers for Netlify / Cloudflare Pages
 editor/                local editor for content.js (not published)
 ```
@@ -38,10 +39,12 @@ Notes:
 
 Put the image in `docs/figures/` and add an entry under the research area's `figures` with `src` (for example `figures/my-figure.jpg`), `caption`, `credit` and `link`.
 
+Videos work the same way: put the mp4 (H.264) and a poster image in `docs/media/` and add an entry under the area's `videos` with `src`, `poster`, `caption`, `credit` and `link`. Keep each file small, ideally under 5 MB.
+
 Only use figures you are allowed to reuse. At the time of building:
 - Optics Express 2026 (Optica Open Access Publishing Agreement) and APL Engineering Physics 2026 (CC BY-NC 4.0) allow non-commercial reuse with attribution.
 - The Optics Letters 2024 Supplement 1 is CC BY 4.0. The main Optics Letters article is not open access.
-- IEEE, IOP and ACS articles here are not open access, so their figures are not used. Their content is represented by original illustrations instead. Check the publisher's author-reuse policy before adding any of them.
+- IEEE and ACS articles here are not open access, so their figures are not used. Their content is represented by original illustrations instead. The J. Phys. D (IOP) figures are used under IOP's policy allowing authors to post their accepted manuscript on a personal website. Check the publisher's author-reuse policy before adding any others.
 
 Keep images under about 300 KB (JPEG, around 1400 px wide).
 

@@ -115,6 +115,28 @@
       });
       vis.appendChild(g);
     }
+    var vids = (r.videos || []).filter(function (v) { return safeLocal(v.src) && /\.mp4$/i.test(v.src); });
+    if (vids.length) {
+      var vg = el("div", "vids");
+      vids.forEach(function (v) {
+        var fig = el("figure", "vid");
+        var video = el("video");
+        video.controls = true; video.preload = "none"; video.playsInline = true;
+        video.setAttribute("playsinline", "");
+        if (safeLocal(v.poster)) video.poster = v.poster;
+        video.setAttribute("aria-label", v.caption || "Experiment video");
+        var source = el("source"); source.src = v.src; source.type = "video/mp4";
+        video.appendChild(source);
+        fig.appendChild(video);
+        var cap = el("figcaption");
+        cap.appendChild(el("span", "vt", v.caption || ""));
+        if (v.credit) cap.appendChild(el("span", "vc", v.credit + " "));
+        if (v.link) cap.appendChild(link(v.link, "View article", "vc"));
+        fig.appendChild(cap);
+        vg.appendChild(fig);
+      });
+      vis.appendChild(vg);
+    }
     if (vis.childNodes.length) row.appendChild(vis);
     areas.appendChild(row);
   });

@@ -128,6 +128,22 @@ window.SITE_CONTENT = {
      "credit": "A. K. Maurya et al., APL Eng. Phys. 1, 016101 (2026). © Author(s) 2026, licensed under CC BY-NC 4.0.",
      "link": "https://doi.org/10.1063/5.0298913"
     }
+   ],
+   "videos": [
+    {
+     "src": "media/aep-single-bubble.mp4",
+     "poster": "media/aep-single-bubble.jpg",
+     "caption": "Single bubbles recorded by a commercial and the optical hydrophone, with high-speed imaging (1/50 speed)",
+     "credit": "A. K. Maurya et al., APL Eng. Phys. 1, 016101 (2026), Multimedia. © Author(s) 2026, licensed under CC BY-NC 4.0.",
+     "link": "https://doi.org/10.1063/5.0298913"
+    },
+    {
+     "src": "media/aep-boiling-ethanol.mp4",
+     "poster": "media/aep-boiling-ethanol.jpg",
+     "caption": "Bubble acoustics in ethanol at about 75 °C, with real-time sound",
+     "credit": "A. K. Maurya et al., APL Eng. Phys. 1, 016101 (2026), Multimedia. © Author(s) 2026, licensed under CC BY-NC 4.0.",
+     "link": "https://doi.org/10.1063/5.0298913"
+    }
    ]
   },
   {
