@@ -263,6 +263,7 @@ window.SITE_CONTENT = {
  "proceedings": [
   {
    "date": "2025",
+   "type": "Oral",
    "title": "Fiber modal interferometric networks for enhanced vehicle identification and traffic flow analysis",
    "authors": "A. K. Maurya, K. Chatterjee, R. Jha",
    "venue": "International Conference on Microwave, Optical, and Communication Engineering (ICMOCE 2025), Bhubaneswar, India",
@@ -271,6 +272,7 @@ window.SITE_CONTENT = {
   },
   {
    "date": "2025",
+   "type": "Oral",
    "title": "Virtual Vernier effect-based nano-displacement sensing using single-cavity interferometry",
    "authors": "A. K. Maurya, R. Jha",
    "venue": "JSAP-Optica Joint Symposia 2025",
@@ -279,6 +281,7 @@ window.SITE_CONTENT = {
   },
   {
    "date": "2024-09",
+   "type": "Poster",
    "title": "Topographical characterization system using fiber-based interferometers' combination",
    "authors": "A. K. Maurya, K. Chatterjee, R. Jha",
    "venue": "Frontiers in Optics + Laser Science 2024 (FiO, LS), Optica Publishing Group",
@@ -286,15 +289,8 @@ window.SITE_CONTENT = {
    "doi": "10.1364/FIO.2024.JTu4A.34"
   },
   {
-   "date": "2023-12",
-   "title": "Photonic crystal fiber interferometer for flow sensing and measurement",
-   "authors": "A. K. Maurya, V. Arumuru, R. Jha",
-   "venue": "27th National and 5th International ISHMT-ASTFE Heat and Mass Transfer Conference, IIT Patna, India",
-   "details": "Paper IHMTC-2023-285",
-   "doi": ""
-  },
-  {
    "date": "2023-05",
+   "type": "Oral",
    "title": "Temperature-insensitive PCF-based low amplitude vibration sensor for broad frequency application",
    "authors": "A. K. Maurya, R. Kumar, R. Jha",
    "venue": "International Conference on Microwave, Optical, and Communication Engineering (ICMOCE 2023), Bhubaneswar, India",
@@ -337,6 +333,13 @@ window.SITE_CONTENT = {
    "title": "Series combination of the modal interferometer for detecting independent vibration and sequences",
    "authors": "K. Chatterjee, A. K. Maurya, R. Jha",
    "venue": "Conference on Optics, Photonics and Quantum Optics (CoPaQ 2022), IIT Roorkee, India"
+  },
+  {
+   "date": "2023-12",
+   "type": "Oral",
+   "title": "Photonic crystal fiber interferometer for flow sensing and measurement",
+   "authors": "A. K. Maurya, V. Arumuru, R. Jha",
+   "venue": "27th National and 5th International ISHMT-ASTFE Heat and Mass Transfer Conference, IIT Patna, India"
   }
  ],
  "patents": [
