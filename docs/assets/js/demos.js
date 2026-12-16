@@ -172,9 +172,11 @@
         else if (d < Lf + Lc * CW) { px = xt - (d - Lf) / CW; py = cy - 1 * s; }
         else if (d < Lf + 2 * Lc * CW) { px = dia + (d - Lf - Lc * CW) / CW; py = cy + 1 * s; out = true; }
         else { px = xt + (d - Lf - 2 * Lc * CW); py = cy + 1 * s; out = true; }
-        var nearFoil = Math.abs(px - dia) < 2.5 * s;
-        if (nearFoil) { g.fillStyle = "rgba(255,150,110,.35)"; g.beginPath(); g.arc(dia, cy, 4.5 * s, 0, 7); g.fill(); }
-        g.fillStyle = "rgba(255,90,60," + al + ")"; g.beginPath(); g.arc(px, py, 1.9 * s, 0, 7); g.fill();
+        // colours match the zoom: red incoming, cyan after the foil, amber tip reflection, white sum heading back to the detector
+        var nearFoil = Math.abs(px - dia) < 2.5 * s, inFibreOut = out && px >= xt;
+        if (nearFoil) { g.fillStyle = "rgba(87,199,214,.35)"; g.beginPath(); g.arc(dia, cy, 4.5 * s, 0, 7); g.fill(); }
+        g.fillStyle = !out ? "rgba(255,90,60,.95)" : (inFibreOut ? "#ffffff" : CYAN); g.beginPath(); g.arc(px, py, (inFibreOut ? 2.2 : 1.9) * s, 0, 7); g.fill();
+        if (d > Lf && d < 2 * Lf) { g.fillStyle = AMBER; g.beginPath(); g.arc(xt + (d - Lf), cy + 1 * s, 1.5 * s, 0, 7); g.fill(); }
       }
       if (!narrow) {
         g.fillStyle = "rgba(230,237,246,.55)"; g.textAlign = "center";
