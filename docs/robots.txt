@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://arvindmaurya-tyndall.github.io/sitemap.xml

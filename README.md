@@ -1,0 +1,73 @@
+# Arvind Kumar Maurya, personal research website
+
+A static site with no server code, database, forms, cookies or third-party scripts. Everything the page shows comes from one file: `docs/assets/js/content.js`.
+
+## Folder layout
+
+```
+docs/                  the published website (served by GitHub Pages)
+  index.html
+  assets/css/site.css
+  assets/js/content.js all text, records, links and figure credits
+  assets/js/app.js     builds the page from content.js
+  assets/js/das.js     hero DAS simulation
+  assets/js/demos.js   interactive research illustrations
+  assets/fonts/        IBM Plex (SIL Open Font Licence)
+  figures/             images
+  _headers             security headers for Netlify / Cloudflare Pages
+editor/                local editor for content.js (not published)
+```
+
+## Updating content
+
+1. Open `editor/index.html` in your browser (double-click it). It loads the current content automatically.
+2. Edit fields, add or remove entries, or reorder them with the arrows. New entries are added at the top of each list.
+3. Click "Download content.js" and replace `docs/assets/js/content.js` with the downloaded file.
+4. Open `docs/index.html` to check, then publish (below).
+
+If the editor shows "Could not load content.js", use "Open content.js" and pick the file from `docs/assets/js/`.
+
+Notes:
+- Records (journals, proceedings, patents, presentations) are sorted by `date` automatically. Use `YYYY-MM` or `YYYY`.
+- A † after a name marks equal contribution. "A. K. Maurya" is shown in bold automatically.
+- `demo` in a research area can be `vernier`, `minnaert`, `profile`, `pulse`, `flow`, or left empty.
+- Links must start with `https://`. Other links are ignored by the site on purpose.
+- You can also edit `content.js` directly in any text editor; it is plain JSON after `window.SITE_CONTENT =`.
+
+## Adding figures
+
+Put the image in `docs/figures/` and add an entry under the research area's `figures` with `src` (for example `figures/my-figure.jpg`), `caption`, `credit` and `link`.
+
+Only use figures you are allowed to reuse. At the time of building:
+- Optics Express 2026 (Optica Open Access Publishing Agreement) and APL Engineering Physics 2026 (CC BY-NC 4.0) allow non-commercial reuse with attribution.
+- The Optics Letters 2024 Supplement 1 is CC BY 4.0. The main Optics Letters article is not open access.
+- IEEE, IOP and ACS articles here are not open access, so their figures are not used. Their content is represented by original illustrations instead. Check the publisher's author-reuse policy before adding any of them.
+
+Keep images under about 300 KB (JPEG, around 1400 px wide).
+
+## Publishing
+
+The live site is https://arvindmaurya-tyndall.github.io, served by GitHub Pages from the `docs` folder of the repository `arvindmaurya-tyndall/arvindmaurya-tyndall.github.io`.
+
+To update it after editing:
+- On github.com: open the repository, go to `docs/assets/js/`, click `content.js`, then the pencil icon (or "Add file" > "Upload files" to replace it). Commit, and the site updates within a minute or two.
+- Or with git: replace the file locally, then `git add -A && git commit -m "Update" && git push`.
+
+New figures go in `docs/figures/` the same way.
+
+GitHub Pages ignores `_headers`, but the page carries its own Content-Security-Policy in a meta tag. If you later move to Netlify or Cloudflare Pages, publish the `docs` folder and the extra headers apply automatically.
+
+## Security
+
+What is in place:
+- No backend, login, forms or database, so there is nothing on the site to break into.
+- A strict Content-Security-Policy: only scripts, styles, fonts and images from the site itself can load. No inline scripts.
+- Content is inserted as plain text, never as HTML, and only `https:` and `mailto:` links are allowed.
+- Clickjacking, MIME sniffing and referrer leakage are blocked through `_headers` (on hosts that support it).
+- The email address is assembled in the browser on click, which deters simple address harvesters.
+- Fonts are self-hosted, so visitors are not tracked by a font CDN.
+
+No website can be guaranteed hack-proof. The realistic risk for a static site is someone getting into the hosting or GitHub account, so:
+- Turn on two-factor authentication for the hosting provider, GitHub and your domain registrar.
+- Do not commit passwords or private documents to the repository.
+- Keep a copy of this folder as a backup.

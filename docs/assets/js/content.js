@@ -1,0 +1,477 @@
+window.SITE_CONTENT = {
+ "site": {
+  "name": "Arvind Kumar Maurya",
+  "shortName": "A. K. Maurya",
+  "role": "Postdoctoral Researcher in Photonics",
+  "affiliation": "Tyndall National Institute, University College Cork, Ireland",
+  "tagline": "Fibre-optic sensing · Distributed acoustic sensing · Interferometry",
+  "intro": "I develop fibre-optic sensors and the signal processing that turns light into measurements. My current work focuses on distributed acoustic sensing, where an ordinary optical fibre becomes thousands of acoustic sensors.",
+  "photo": "figures/arvind.jpg",
+  "footer": "© 2026 Arvind Kumar Maurya"
+ },
+ "das": {
+  "title": "Distributed acoustic sensing",
+  "summary": "A laser pulse travels along the fibre. Tiny imperfections in the glass scatter a little light back. When sound or vibration stretches a section of fibre, the phase of that returning light changes, so every few metres of cable acts as its own sensor.",
+  "steps": [
+   {
+    "title": "Send",
+    "text": "An interrogator launches short, coherent laser pulses into a standard telecom fibre."
+   },
+   {
+    "title": "Scatter",
+    "text": "Rayleigh backscatter returns from every point; its arrival time gives the position along the cable."
+   },
+   {
+    "title": "Listen",
+    "text": "Phase changes between pulses reveal strain, giving one acoustic channel every few metres over tens of kilometres."
+   }
+  ],
+  "applications": [
+   "Ocean and marine-mammal monitoring",
+   "Earthquake and tsunami detection",
+   "Vessel tracking",
+   "Subsea cable protection",
+   "Infrastructure and pipelines",
+   "Road and rail traffic"
+  ],
+  "note": "Illustrative simulation, not measured data."
+ },
+ "research": [
+  {
+   "id": "computational",
+   "title": "Computational interferometry",
+   "summary": "Software-defined reference interferometers that raise the sensitivity of a single fibre sensor and allow it to be retuned without changing hardware.",
+   "keywords": [
+    "Vernier effect",
+    "Spectral processing",
+    "Real-time signal recovery"
+   ],
+   "demo": "vernier",
+   "figures": [
+    {
+     "src": "figures/oe-vv-workflow.jpg",
+     "caption": "Processing workflow for virtual Vernier interferometry",
+     "credit": "A. K. Maurya et al., Opt. Express 34, 4281 (2026). © 2026 Optica Publishing Group, Optica Open Access Publishing Agreement (non-commercial reuse with attribution).",
+     "link": "https://doi.org/10.1364/OE.586714"
+    },
+    {
+     "src": "figures/oe-vv-displacement-setup.jpg",
+     "caption": "Physical and virtual Vernier configurations compared",
+     "credit": "A. K. Maurya et al., Opt. Express 34, 4281 (2026). © 2026 Optica Publishing Group, Optica Open Access Publishing Agreement (non-commercial reuse with attribution).",
+     "link": "https://doi.org/10.1364/OE.586714"
+    },
+    {
+     "src": "figures/oe-vv-step-response.jpg",
+     "caption": "Nanometre step response and noise floor",
+     "credit": "A. K. Maurya et al., Opt. Express 34, 4281 (2026). © 2026 Optica Publishing Group, Optica Open Access Publishing Agreement (non-commercial reuse with attribution).",
+     "link": "https://doi.org/10.1364/OE.586714"
+    }
+   ]
+  },
+  {
+   "id": "acoustic",
+   "title": "Acoustic and vibration sensing",
+   "summary": "Diaphragm-based fibre cavities and modal interferometers for sound pressure, vibration and low-frequency dynamic fields.",
+   "keywords": [
+    "Optical microphones",
+    "Fabry-Perot cavities",
+    "Vibration"
+   ],
+   "demo": "",
+   "figures": [
+    {
+     "src": "figures/oe-vv-acoustic.jpg",
+     "caption": "Acoustic pressure response of a fibre cavity microphone",
+     "credit": "A. K. Maurya et al., Opt. Express 34, 4281 (2026). © 2026 Optica Publishing Group, Optica Open Access Publishing Agreement (non-commercial reuse with attribution).",
+     "link": "https://doi.org/10.1364/OE.586714"
+    },
+    {
+     "src": "figures/oe-vv-vibration.jpg",
+     "caption": "Low-frequency vibration response under piezoelectric excitation",
+     "credit": "A. K. Maurya et al., Opt. Express 34, 4281 (2026). © 2026 Optica Publishing Group, Optica Open Access Publishing Agreement (non-commercial reuse with attribution).",
+     "link": "https://doi.org/10.1364/OE.586714"
+    }
+   ]
+  },
+  {
+   "id": "hydrophone",
+   "title": "Acoustics in harsh environments",
+   "summary": "Metallic fibre-cavity hydrophones that listen to bubbles in hot, corrosive and multiphase fluids.",
+   "keywords": [
+    "Optical hydrophones",
+    "Bubble acoustics",
+    "Boiling"
+   ],
+   "demo": "minnaert",
+   "figures": [
+    {
+     "src": "figures/aep-principle.jpg",
+     "caption": "Acoustic-to-optical conversion in a cavity hydrophone",
+     "credit": "A. K. Maurya et al., APL Eng. Phys. 1, 016101 (2026). © Author(s) 2026, licensed under CC BY-NC 4.0.",
+     "link": "https://doi.org/10.1063/5.0298913"
+    },
+    {
+     "src": "figures/aep-bubble.jpg",
+     "caption": "Single-bubble acoustic signatures and Minnaert resonance",
+     "credit": "A. K. Maurya et al., APL Eng. Phys. 1, 016101 (2026). © Author(s) 2026, licensed under CC BY-NC 4.0.",
+     "link": "https://doi.org/10.1063/5.0298913"
+    },
+    {
+     "src": "figures/aep-characterisation.jpg",
+     "caption": "Sensitivity and frequency response in air and under water",
+     "credit": "A. K. Maurya et al., APL Eng. Phys. 1, 016101 (2026). © Author(s) 2026, licensed under CC BY-NC 4.0.",
+     "link": "https://doi.org/10.1063/5.0298913"
+    },
+    {
+     "src": "figures/aep-boiling.jpg",
+     "caption": "Bubble acoustics recorded during boiling",
+     "credit": "A. K. Maurya et al., APL Eng. Phys. 1, 016101 (2026). © Author(s) 2026, licensed under CC BY-NC 4.0.",
+     "link": "https://doi.org/10.1063/5.0298913"
+    }
+   ]
+  },
+  {
+   "id": "metrology",
+   "title": "Surface metrology and imaging",
+   "summary": "Non-contact fibre interferometric profiling and imaging of reflecting surfaces, from nanometre to millimetre scale.",
+   "keywords": [
+    "Profilometry",
+    "Displacement",
+    "Imaging"
+   ],
+   "demo": "profile",
+   "figures": [
+    {
+     "src": "figures/ol-setup.jpg",
+     "caption": "Cascaded fibre interferometer profilometer",
+     "credit": "A. K. Maurya et al., Opt. Lett. 49, 3588 (2024), Supplement 1. Licensed under CC BY 4.0.",
+     "link": "https://doi.org/10.1364/OL.531327"
+    },
+    {
+     "src": "figures/ol-micromachined.jpg",
+     "caption": "Profiles across a micromachined surface",
+     "credit": "A. K. Maurya et al., Opt. Lett. 49, 3588 (2024), Supplement 1. Licensed under CC BY 4.0.",
+     "link": "https://doi.org/10.1364/OL.531327"
+    },
+    {
+     "src": "figures/ol-afm.jpg",
+     "caption": "AFM image of the calibration sample",
+     "credit": "A. K. Maurya et al., Opt. Lett. 49, 3588 (2024), Supplement 1. Licensed under CC BY 4.0.",
+     "link": "https://doi.org/10.1364/OL.531327"
+    }
+   ]
+  },
+  {
+   "id": "wearable",
+   "title": "Wearable physiological sensing",
+   "summary": "Flexible, skin-mounted fibre interferometers for pulse-wave and temperature monitoring.",
+   "keywords": [
+    "Pulse wave",
+    "Flexible photonics",
+    "Health monitoring"
+   ],
+   "demo": "pulse",
+   "figures": []
+  },
+  {
+   "id": "flow",
+   "title": "Flow and traffic monitoring",
+   "summary": "Correlation-based fibre interferometers for transit time in fluids, and machine learning for vehicle classification and speed.",
+   "keywords": [
+    "Cross-correlation",
+    "Photonic crystal fibre",
+    "Neural networks"
+   ],
+   "demo": "flow",
+   "figures": []
+  }
+ ],
+ "journals": [
+  {
+   "date": "2026-12",
+   "title": "Physical-reference-free virtual Vernier-enhanced interferometric patch for ultrasensitive pulse-wave monitoring",
+   "authors": "A. K. Maurya, P. Mishra, R. Jha",
+   "venue": "Journal of Lightwave Technology",
+   "details": "44(23), 10487–10493",
+   "doi": "10.1109/JLT.2026.3743730"
+  },
+  {
+   "date": "2026-11",
+   "title": "Virtual Vernier modulation for overcoming peak-tracking limits in dense-fringe fiber interferometry",
+   "authors": "A. K. Maurya, R. Jha",
+   "venue": "Measurement Science and Technology",
+   "details": "37(46), 465101",
+   "doi": "10.1088/1361-6501/aebca4"
+  },
+  {
+   "date": "2026-03",
+   "title": "Decoding bubble acoustic emissions in multiphase flows using reconfigurable optical hydrophone",
+   "authors": "A. K. Maurya, M. Q. Alam, A. Upadhyay, S. K. Hazra, R. Raj, R. Jha",
+   "venue": "APL Engineering Physics",
+   "details": "1(1), 016101",
+   "doi": "10.1063/5.0298913"
+  },
+  {
+   "date": "2026-02",
+   "title": "Virtual Vernier enabled remotely tunable fiber sensors for advanced dynamic field detection",
+   "authors": "A. K. Maurya, J. Nedoma, C. Marques, R. Jha",
+   "venue": "Optics Express",
+   "details": "34(3), 4281–4293",
+   "doi": "10.1364/OE.586714"
+  },
+  {
+   "date": "2025-10",
+   "title": "Neural networks-assisted PCF interferometers for smart road traffic surveillance",
+   "authors": "K. Chatterjee†, A. K. Maurya†, P. R. Jaiswal, R. Jha",
+   "venue": "IEEE Transactions on Intelligent Transportation Systems",
+   "details": "26(10), 15962–15969",
+   "doi": "10.1109/TITS.2025.3576104"
+  },
+  {
+   "date": "2025-09",
+   "title": "Selective detection of food-adulterant 4-methylimidazole using synthetic receptor-functionalized reflective heterofiber structure",
+   "authors": "P. Gorai, A. K. Maurya, Y. Mizuno, K. K. Nanda, R. Jha",
+   "venue": "ACS Applied Optical Materials",
+   "details": "3(9), 2047–2055",
+   "doi": "10.1021/acsaom.5c00232"
+  },
+  {
+   "date": "2025-08",
+   "title": "Fiber cavity interferometry for imaging of reflecting samples",
+   "authors": "A. K. Maurya, G. Bartarya, R. Jha",
+   "venue": "Journal of Physics D: Applied Physics",
+   "details": "58(32), 325102",
+   "doi": "10.1088/1361-6463/adf5cf"
+  },
+  {
+   "date": "2024-07",
+   "title": "Ultra-wide range non-contact surface profilometry based on reconfigurable fiber interferometry",
+   "authors": "A. K. Maurya, K. Chatterjee, R. Jha",
+   "venue": "Optics Letters",
+   "details": "49(13), 3588–3591",
+   "doi": "10.1364/OL.531327"
+  },
+  {
+   "date": "2023",
+   "title": "An all-optical system for transit time estimation in fluids using single source and detector",
+   "authors": "A. K. Maurya†, R. Kumar†, V. Arumuru, R. Jha",
+   "venue": "IEEE Transactions on Instrumentation and Measurement",
+   "details": "72, 7006408",
+   "doi": "10.1109/TIM.2023.3301072"
+  }
+ ],
+ "proceedings": [
+  {
+   "date": "2025",
+   "title": "Fiber modal interferometric networks for enhanced vehicle identification and traffic flow analysis",
+   "authors": "A. K. Maurya, K. Chatterjee, R. Jha",
+   "venue": "International Conference on Microwave, Optical, and Communication Engineering (ICMOCE 2025), Bhubaneswar, India",
+   "details": "pp. 1–4",
+   "doi": "10.1109/ICMOCE64100.2025.11076609"
+  },
+  {
+   "date": "2025",
+   "title": "Virtual Vernier effect-based nano-displacement sensing using single-cavity interferometry",
+   "authors": "A. K. Maurya, R. Jha",
+   "venue": "JSAP-Optica Joint Symposia 2025",
+   "details": "8p_N203_11",
+   "doi": "10.1364/JSAPO.2025.8p_N203_11"
+  },
+  {
+   "date": "2024-09",
+   "title": "Topographical characterization system using fiber-based interferometers' combination",
+   "authors": "A. K. Maurya, K. Chatterjee, R. Jha",
+   "venue": "Frontiers in Optics + Laser Science 2024 (FiO, LS), Optica Publishing Group",
+   "details": "JTu4A.34",
+   "doi": "10.1364/FIO.2024.JTu4A.34"
+  },
+  {
+   "date": "2023-12",
+   "title": "Photonic crystal fiber interferometer for flow sensing and measurement",
+   "authors": "A. K. Maurya, V. Arumuru, R. Jha",
+   "venue": "27th National and 5th International ISHMT-ASTFE Heat and Mass Transfer Conference, IIT Patna, India",
+   "details": "Paper IHMTC-2023-285",
+   "doi": ""
+  },
+  {
+   "date": "2023-05",
+   "title": "Temperature-insensitive PCF-based low amplitude vibration sensor for broad frequency application",
+   "authors": "A. K. Maurya, R. Kumar, R. Jha",
+   "venue": "International Conference on Microwave, Optical, and Communication Engineering (ICMOCE 2023), Bhubaneswar, India",
+   "details": "pp. 1–3",
+   "doi": "10.1109/ICMOCE57812.2023.10166161"
+  }
+ ],
+ "presentations": [
+  {
+   "date": "2025",
+   "type": "Oral",
+   "title": "Fiber cavity interferometry-based hydrophone for high temperature bubble acoustics",
+   "authors": "A. K. Maurya, R. Jha",
+   "venue": "SCOPOSIS 2025, Physical Research Laboratory (PRL), Ahmedabad, India"
+  },
+  {
+   "date": "2025",
+   "type": "Poster",
+   "title": "Neural network enabled fiber interferometers for smart roadways",
+   "authors": "K. Chatterjee, A. K. Maurya, R. Jha",
+   "venue": "SCOPOSIS 2025, Physical Research Laboratory (PRL), Ahmedabad, India"
+  },
+  {
+   "date": "2024",
+   "type": "Oral",
+   "title": "Vernier effect based broad range real-time nano displacement sensing",
+   "authors": "A. K. Maurya, R. Jha",
+   "venue": "Photonics 2024, IIT Kharagpur, India"
+  },
+  {
+   "date": "2023-12",
+   "type": "Poster",
+   "title": "Time-resolved monitoring of disturbance propagation with autocorrelation-based fiber interferometry",
+   "authors": "A. K. Maurya, R. Kumar, V. Arumuru, R. Jha",
+   "venue": "OPTIQ-2023 International Conference on Optics and Photonics, IIT Bhubaneswar, India (Poster FIB219)"
+  },
+  {
+   "date": "2022",
+   "type": "Poster",
+   "title": "Series combination of the modal interferometer for detecting independent vibration and sequences",
+   "authors": "K. Chatterjee, A. K. Maurya, R. Jha",
+   "venue": "Conference on Optics, Photonics and Quantum Optics (CoPaQ 2022), IIT Roorkee, India"
+  }
+ ],
+ "patents": [
+  {
+   "date": "2025",
+   "title": "A computational interference modulation system and method for enhancing sensitivity of fiber interferometer-based sensing units",
+   "inventors": "R. Jha, A. K. Maurya",
+   "number": "202531039626",
+   "status": "Published"
+  },
+  {
+   "date": "2024",
+   "title": "Optical system and method for capturing acoustic emissions in harsh environment",
+   "inventors": "R. Jha, A. K. Maurya, R. Raj",
+   "number": "202431039103",
+   "status": "Published"
+  },
+  {
+   "date": "2023",
+   "title": "Traffic monitoring method and weigh-in-motion system using processed optical fiber interferometers",
+   "inventors": "R. Jha, K. Chatterjee, A. K. Maurya, S. Dass, U. C. Sahoo",
+   "number": "202331053335",
+   "status": "Published"
+  },
+  {
+   "date": "2023",
+   "title": "Portable interferometry system for real-time surface profiling and displacement measurement with a large dynamic range",
+   "inventors": "R. Jha, A. K. Maurya, K. Chatterjee",
+   "number": "202331051062",
+   "status": "Published"
+  }
+ ],
+ "positions": [
+  {
+   "period": "Oct 2026 – present",
+   "title": "Postdoctoral Researcher in Photonics",
+   "place": "Tyndall National Institute, University College Cork, Ireland",
+   "note": "ATLAS project, Interreg Atlantic Area"
+  },
+  {
+   "period": "Jan 2026 – Jun 2026",
+   "title": "Project Associate",
+   "place": "IIT Bhubaneswar, India",
+   "note": "National Quantum Materials and Devices programme"
+  }
+ ],
+ "education": [
+  {
+   "period": "2021 – 2026",
+   "title": "PhD, Physics",
+   "place": "Indian Institute of Technology Bhubaneswar, India",
+   "note": "Nanophotonics and Plasmonics Laboratory, supervised by Prof. Rajan Jha"
+  },
+  {
+   "period": "2017 – 2019",
+   "title": "MSc, Physics",
+   "place": "University of Lucknow, India",
+   "note": ""
+  },
+  {
+   "period": "2014 – 2017",
+   "title": "BSc, Physics",
+   "place": "ANDKPG College, Babhnan-Gonda, India",
+   "note": ""
+  }
+ ],
+ "awards": [
+  {
+   "period": "2024",
+   "title": "Milton Chang Award, Frontiers in Optics + Laser Science (Optica)"
+  },
+  {
+   "period": "2024",
+   "title": "International Travel Grant, SERB (ANRF), Government of India"
+  },
+  {
+   "period": "2023",
+   "title": "Senior Research Fellowship"
+  },
+  {
+   "period": "2019",
+   "title": "CSIR-UGC NET Junior Research Fellowship, Physical Sciences"
+  },
+  {
+   "period": "2014 – 2019",
+   "title": "DST INSPIRE Scholarship for Higher Education"
+  }
+ ],
+ "service": [
+  {
+   "period": "Ongoing",
+   "title": "Reviewer for Optica and IEEE journals"
+  },
+  {
+   "period": "2025 – 2026",
+   "title": "President, Optica Student Chapter, IIT Bhubaneswar"
+  },
+  {
+   "period": "2024 – 2025",
+   "title": "Treasurer, Optica Student Chapter, IIT Bhubaneswar"
+  },
+  {
+   "period": "2021 – 2022",
+   "title": "Secretary, Optica Student Chapter, IIT Bhubaneswar"
+  }
+ ],
+ "contact": {
+  "emailUser": "arvindkumarmaurya958",
+  "emailDomain": "gmail.com",
+  "address": "Tyndall National Institute, University College Cork, Ireland",
+  "links": [
+   {
+    "label": "Google Scholar",
+    "url": "https://scholar.google.com/citations?user=H3co9I8AAAAJ"
+   },
+   {
+    "label": "ORCID",
+    "url": "https://orcid.org/0009-0002-5227-8963"
+   },
+   {
+    "label": "LinkedIn",
+    "url": "https://www.linkedin.com/in/arvind-kumar-maurya-3b2a21293/"
+   },
+   {
+    "label": "ResearchGate",
+    "url": "https://www.researchgate.net/profile/Arvind-Maurya-3"
+   },
+   {
+    "label": "Tyndall profile",
+    "url": "https://www.tyndall.ie/people/arvind-maurya/"
+   },
+   {
+    "label": "ATLAS project",
+    "url": "https://www.atlasinterreg.eu/people"
+   }
+  ]
+ }
+};

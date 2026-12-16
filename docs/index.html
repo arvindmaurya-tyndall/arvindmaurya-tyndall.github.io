@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; media-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Arvind Kumar Maurya · Fibre-optic sensing and DAS</title>
+<meta name="description" content="Arvind Kumar Maurya, postdoctoral researcher in photonics at Tyndall National Institute, Cork. Fibre-optic sensing, interferometry and distributed acoustic sensing.">
+<meta name="author" content="Arvind Kumar Maurya">
+<link rel="canonical" href="https://arvindmaurya-tyndall.github.io/">
+<meta property="og:url" content="https://arvindmaurya-tyndall.github.io/">
+<meta property="og:image" content="https://arvindmaurya-tyndall.github.io/figures/arvind.jpg">
+<meta property="og:type" content="profile">
+<meta property="og:title" content="Arvind Kumar Maurya · Fibre-optic sensing and DAS">
+<meta property="og:description" content="Postdoctoral researcher in photonics at Tyndall National Institute, Cork. Fibre-optic sensing, interferometry and distributed acoustic sensing.">
+<meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Person", "name": "Arvind Kumar Maurya", "url": "https://arvindmaurya-tyndall.github.io/", "image": "https://arvindmaurya-tyndall.github.io/figures/arvind.jpg", "alternateName": "Arvind Maurya", "jobTitle": "Postdoctoral Researcher in Photonics", "affiliation": {"@type": "Organization", "name": "Tyndall National Institute, University College Cork"}, "alumniOf": [{"@type": "CollegeOrUniversity", "name": "Indian Institute of Technology Bhubaneswar"}, {"@type": "CollegeOrUniversity", "name": "University of Lucknow"}], "knowsAbout": ["Distributed acoustic sensing", "Fibre-optic sensing", "Optical interferometry", "Vernier effect", "Optical hydrophones"], "sameAs": ["https://scholar.google.com/citations?user=H3co9I8AAAAJ", "https://orcid.org/0009-0002-5227-8963", "https://www.linkedin.com/in/arvind-kumar-maurya-3b2a21293/", "https://www.researchgate.net/profile/Arvind-Maurya-3", "https://www.tyndall.ie/people/arvind-maurya/"]}</script>
+<link rel="icon" href="data:,">
+<link rel="preload" href="assets/fonts/ibm-plex-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top" id="top">
+  <nav class="nav" id="nav" aria-label="Main">
+    <div class="wrap nav-in">
+      <a class="brand" href="#top" data-bind="site.shortName">A. K. Maurya</a>
+      <button class="menu" id="menu" aria-label="Open menu" aria-expanded="false" aria-controls="navlinks"><span></span><span></span></button>
+      <ul id="navlinks">
+        <li><a href="#das">DAS</a></li>
+        <li><a href="#research">Research</a></li>
+        <li><a href="#publications">Publications</a></li>
+        <li><a href="#patents">Patents</a></li>
+        <li><a href="#presentations">Presentations</a></li>
+        <li><a href="#profile">Profile</a></li>
+        <li><a href="#contact">Contact</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <div class="wrap hero">
+    <div class="hero-text">
+      <div class="id">
+        <img class="avatar" id="avatar" alt="Portrait of Arvind Kumar Maurya" width="88" height="110">
+        <div>
+          <p class="eyebrow" data-bind="site.tagline"></p>
+          <h1 data-bind="site.name">Arvind Kumar Maurya</h1>
+          <p class="role"><span data-bind="site.role"></span><br><span class="muted" data-bind="site.affiliation"></span></p>
+        </div>
+      </div>
+      <p class="lede" data-bind="site.intro"></p>
+      <div class="btns">
+        <a class="btn primary" href="#research">Explore research</a>
+        <a class="btn" href="#publications">Publications</a>
+        <a class="btn" id="scholarBtn" href="#contact" target="_blank" rel="noopener noreferrer">Google Scholar</a>
+      </div>
+      <dl class="stats" id="stats"></dl>
+    </div>
+
+    <figure class="das-panel" aria-label="Interactive distributed acoustic sensing simulation">
+      <div class="panel-bar">
+        <span class="live"><i></i>DAS · simulated</span>
+        <div class="events" role="group" aria-label="Trigger an event">
+          <button type="button" data-event="ship">Ship</button>
+          <button type="button" data-event="whale">Whale call</button>
+          <button type="button" data-event="quake">Earthquake</button>
+        </div>
+      </div>
+      <canvas id="dasScene" class="das-scene" aria-hidden="true"></canvas>
+      <div class="wf-wrap">
+        <canvas id="dasWaterfall" class="das-wf" aria-hidden="true"></canvas>
+        <span class="ax ax-x">distance along cable →</span>
+        <span class="ax ax-y">time ↓</span>
+      </div>
+      <figcaption id="dasCaption">Each column of the waterfall is a few metres of fibre. Trigger an event to see its signature.</figcaption>
+    </figure>
+  </div>
+</header>
+
+<main id="main">
+  <section class="band dark" id="das" aria-labelledby="das-h">
+    <div class="wrap">
+      <div class="sec-head"><span class="num">01</span><h2 id="das-h" data-bind="das.title"></h2></div>
+      <p class="sec-lede" data-bind="das.summary"></p>
+      <ol class="steps" id="dasSteps"></ol>
+      <div class="sig-grid" id="sigGrid">
+        <div class="sig"><svg viewBox="0 0 120 70" aria-hidden="true"><path d="M10 64 L110 6" /></svg><h3>Moving vessel</h3><p>A slanted track: the slope is the ship's speed along the cable.</p></div>
+        <div class="sig"><svg viewBox="0 0 120 70" aria-hidden="true"><path d="M8 64 Q60 -40 112 64" /><path class="o" d="M8 70 Q60 -22 112 70" /></svg><h3>Whale call</h3><p>A hyperbola: its apex marks the point of the cable closest to the animal.</p></div>
+        <div class="sig"><svg viewBox="0 0 120 70" aria-hidden="true"><path d="M6 50 L114 34" /><path class="o" d="M6 58 L114 42" /><path class="o" d="M6 64 L114 50" /></svg><h3>Earthquake</h3><p>A near-straight line across the whole cable, followed by a long coda.</p></div>
+      </div>
+      <ul class="chips" id="dasApps" aria-label="Applications"></ul>
+    </div>
+  </section>
+
+  <section class="band" id="research" aria-labelledby="research-h">
+    <div class="wrap">
+      <div class="sec-head"><span class="num">02</span><h2 id="research-h">Research</h2></div>
+      <p class="sec-lede">Fibre interferometers, the computation behind them, and where they are used. Interactive panels are illustrations of the physics; figures are reproduced from open-licence publications.</p>
+      <div id="areas"></div>
+    </div>
+  </section>
+
+  <section class="band alt" id="publications" aria-labelledby="pub-h">
+    <div class="wrap">
+      <div class="sec-head"><span class="num">03</span><h2 id="pub-h">Publications</h2>
+        <div class="sort" role="group" aria-label="Sort order">
+          <button type="button" data-sort="desc" aria-pressed="true">Newest first</button>
+          <button type="button" data-sort="asc" aria-pressed="false">Oldest first</button>
+        </div>
+      </div>
+      <div class="rec-block"><h3 class="rec-h">Journal articles <span id="nJ"></span></h3><ol class="recs" id="journals"></ol></div>
+      <div class="rec-block"><h3 class="rec-h">Conference proceedings <span id="nC"></span></h3><ol class="recs" id="proceedings"></ol></div>
+      <p class="fine">† Equal contribution.</p>
+    </div>
+  </section>
+
+  <section class="band" id="patents" aria-labelledby="pat-h">
+    <div class="wrap">
+      <div class="sec-head"><span class="num">04</span><h2 id="pat-h">Patents</h2></div>
+      <div class="rec-block"><h3 class="rec-h">Indian patent applications <span id="nP"></span></h3><ol class="recs" id="patentList"></ol></div>
+    </div>
+  </section>
+
+  <section class="band alt" id="presentations" aria-labelledby="pres-h">
+    <div class="wrap">
+      <div class="sec-head"><span class="num">05</span><h2 id="pres-h">Presentations</h2></div>
+      <div class="rec-block"><h3 class="rec-h">Oral and poster presentations <span id="nT"></span></h3><ol class="recs" id="presentationList"></ol></div>
+    </div>
+  </section>
+
+  <section class="band" id="profile" aria-labelledby="prof-h">
+    <div class="wrap">
+      <div class="sec-head"><span class="num">06</span><h2 id="prof-h">Profile</h2></div>
+      <div class="cv">
+        <div class="cv-col"><h3>Positions</h3><ul class="tl" id="positions"></ul></div>
+        <div class="cv-col"><h3>Education</h3><ul class="tl" id="education"></ul></div>
+        <div class="cv-col"><h3>Awards and fellowships</h3><ul class="tl" id="awards"></ul></div>
+        <div class="cv-col"><h3>Professional service</h3><ul class="tl" id="service"></ul></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="band dark contact" id="contact" aria-labelledby="contact-h">
+  <div class="wrap">
+    <div class="sec-head"><span class="num">07</span><h2 id="contact-h">Contact</h2></div>
+    <div class="contact-grid">
+      <div>
+        <p class="muted" data-bind="contact.address"></p>
+        <p class="email"><a id="email" href="#contact">Show email address</a></p>
+      </div>
+      <ul class="links" id="links"></ul>
+    </div>
+    <p class="foot"><span data-bind="site.footer"></span>. Figures are reproduced under the licences stated in each caption.</p>
+  </div>
+</footer>
+
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Figure viewer" hidden>
+  <button type="button" class="lb-close" id="lbClose" aria-label="Close">×</button>
+  <img id="lbImg" alt="">
+  <p id="lbCap"></p>
+</div>
+
+<noscript><div class="noscript">This site needs JavaScript to display its records. Publications are listed on <a href="https://orcid.org/0009-0002-5227-8963">ORCID</a>.</div></noscript>
+
+<script src="assets/js/content.js"></script>
+<script src="assets/js/das.js"></script>
+<script src="assets/js/demos.js"></script>
+<script src="assets/js/app.js"></script>
+</body>
+</html>

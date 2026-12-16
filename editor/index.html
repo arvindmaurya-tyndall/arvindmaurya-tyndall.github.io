@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<title>Website content editor</title>
+<link rel="stylesheet" href="editor.css">
+</head>
+<body>
+<header class="bar">
+  <div>
+    <h1>Website content editor</h1>
+    <p>Runs only on your computer. Nothing is uploaded anywhere.</p>
+  </div>
+  <div class="actions">
+    <label class="btn">Open content.js<input type="file" id="file" accept=".js,.json"></label>
+    <button type="button" class="btn primary" id="save">Download content.js</button>
+  </div>
+</header>
+<div class="layout">
+  <nav id="toc" aria-label="Sections"></nav>
+  <main id="form"><p class="hint">Loading…</p></main>
+</div>
+<p class="status" id="status" role="status"></p>
+<script src="../docs/assets/js/content.js"></script>
+<script src="editor.js"></script>
+</body>
+</html>
