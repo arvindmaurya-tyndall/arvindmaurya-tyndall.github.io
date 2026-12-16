@@ -71,3 +71,7 @@ No website can be guaranteed hack-proof. The realistic risk for a static site is
 - Turn on two-factor authentication for the hosting provider, GitHub and your domain registrar.
 - Do not commit passwords or private documents to the repository.
 - Keep a copy of this folder as a backup.
+
+## Google Search Console
+
+`docs/google404131413185e6b3.html` proves ownership of the site to Google. Do not delete or rename it.
