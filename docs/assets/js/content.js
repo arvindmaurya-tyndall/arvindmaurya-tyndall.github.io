@@ -155,7 +155,7 @@ window.SITE_CONTENT = {
     },
     {
      "src": "figures/jpd-imaging.jpg",
-     "caption": "Imaging a microstructured glass grid: optical micrograph, 3D surface map and 2D height image with line profile",
+     "caption": "Fibre-probe imaging of a microstructured glass grid",
      "credit": "A. K. Maurya, G. Bartarya and R. Jha, J. Phys. D: Appl. Phys. 58, 325102 (2025). Author’s figure; © 2025 IOP Publishing Ltd.",
      "link": "https://doi.org/10.1088/1361-6463/adf5cf"
     }
