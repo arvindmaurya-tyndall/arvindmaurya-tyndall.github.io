@@ -1,4 +1,4 @@
-/* Small interactive illustrations of the physics behind each research area. Not measured data. */
+/* Interactive models of the physics behind each research area. Simulated signals, not measured data. */
 (function () {
   "use strict";
   var AMBER = "#f2a03d", CYAN = "#4fd1e0", TXT = "rgba(230,237,246,.75)", GRID = "rgba(230,237,246,.1)";
@@ -65,7 +65,7 @@
     var fsrS = 1.0, fsrR = 1.1, shift = 0, mo = readout(st);
     slider(st, "Reference FSR", 0.8, 1.25, 0.005, fsrR, function (v) { return (v / fsrS).toFixed(3) + "×"; }, function (v) { fsrR = v; });
     slider(st, "Cavity change", 0, 1, 0.005, 0, function (v) { return (v * 100).toFixed(0) + " nm"; }, function (v) { shift = v; });
-    note(box, "Illustration. Two combs with slightly different fringe spacing beat to form a slow envelope. A small shift in the sensing comb moves the envelope M times further, where M = FSR_ref / |FSR_ref − FSR_sens|. The virtual approach computes the reference in software.");
+    note(box, "Two combs with slightly different fringe spacing beat to form a slow envelope. A small shift in the sensing comb moves the envelope M times further, where M = FSR_ref / |FSR_ref − FSR_sens|. The virtual approach computes the reference comb in software.");
     var span = 40;
     animate(st, reduce, function (time) {
       var drift = reduce ? 0 : 0.12 * Math.sin(time * 0.8);
@@ -89,7 +89,7 @@
     slider(st, "Acoustic frequency", 200, 16000, 50, F, function (v) { return v >= 1000 ? (v / 1000).toFixed(2) + " kHz" : v.toFixed(0) + " Hz"; }, function (v) { F = v; dirty = true; });
     slider(st, "Pressure amplitude", 0.1, 2, 0.05, Pk, function (v) { return v.toFixed(2) + " kPa"; }, function (v) { Pk = v; dirty = true; });
     slider(st, "Cavity length", 18, 80, 1, L0, function (v) { return v.toFixed(0) + " µm"; }, function (v) { L0 = v; dirty = true; });
-    note(box, "Illustration after Fig. 1 of Maurya et al., APL Eng. Phys. 1, 016101 (2026). Sound travelling through the liquid reaches a 90 µm metal foil glued over the 6 mm hole of a square flange and excites its fundamental mode. Behind the foil, the cleaved fibre in an FC connector ferrule faces it across an air cavity of length L. Light is partly reflected at the fibre tip (about 4%) and partly at the foil, and the two returning beams interfere, I = Iin² + Ir² + 2·Iin·Ir·cos(4πL/λ). When L changes the fringes shift. One fringe peak is tracked in real time, so the tracked wavelength follows the acoustic waveform and its FFT gives the frequency. The fringe spacing is FSR = λ²/2nL, and sensitivity grows with FSR (about 179 pm/kPa per nm of FSR in the paper), so cavity length sets the sensitivity. Motion is slowed and the diaphragm deflection, which is nanometres in reality, is enlarged for display.");
+    note(box, "Sound travelling through the liquid reaches a 90 µm metal foil glued over the 6 mm hole of a square flange and excites its fundamental mode. Behind the foil, the cleaved fibre in an FC connector ferrule faces it across an air cavity of length L. Light is partly reflected at the fibre tip (about 4%) and partly at the foil, and the two returning beams interfere, I = Iin² + Ir² + 2·Iin·Ir·cos(4πL/λ). When L changes the fringes shift. One fringe peak is tracked in real time, so the tracked wavelength follows the acoustic waveform and its FFT gives the frequency. The fringe spacing is FSR = λ²/2nL, and sensitivity grows with FSR (about 179 pm/kPa per nm of FSR), so cavity length sets the sensitivity. Sensor design from Maurya et al., APL Eng. Phys. 1, 016101 (2026). Time is slowed and the nanometre-scale foil deflection is enlarged for visibility.");
     var VIS = 0.9, lastT = 0, tv = 0, fftDb = null, fftF = 0, NB = 0, FMAX = 20000;
     function fsr() { return 1550 * 1550 / (2 * L0 * 1000); }       // nm, n = 1 (air cavity)
     function sens() { return 0.179 * fsr(); }                       // nm per kPa
@@ -264,7 +264,7 @@
     var st = setup(box, "A pulsating bubble and its Minnaert resonance frequency");
     var R = 1.0, fo = readout(st);
     slider(st, "Bubble radius", 0.2, 5, 0.05, R, function (v) { return v.toFixed(2) + " mm"; }, function (v) { R = v; });
-    note(box, "Illustration. A bubble rings at the Minnaert frequency f = (1/2πR)·√(3γP₀/ρ), about 3.3 kHz for a 1 mm bubble in water at one atmosphere. A fibre hydrophone hears this as a short decaying tone.");
+    note(box, "A bubble rings at the Minnaert frequency f = (1/2πR)·√(3γP₀/ρ), about 3.3 kHz for a 1 mm bubble in water at one atmosphere. A fibre hydrophone hears this as a short decaying tone.");
     var gamma = 1.4, P0 = 101325, rho = 998;
     animate(st, reduce, function (time) {
       var f = Math.sqrt(3 * gamma * P0 / rho) / (2 * Math.PI * R * 1e-3);
@@ -302,7 +302,7 @@
     var st = setup(box, "A fibre probe scanning over a stepped surface while a height profile is drawn");
     var speed = 1;
     slider(st, "Scan speed", 0.3, 2.5, 0.1, speed, function (v) { return v.toFixed(1) + "×"; }, function (v) { speed = v; });
-    note(box, "Illustration. Light reflected from the surface interferes with a reference inside the probe. Height changes shift the fringes, which are converted to a profile without touching the sample.");
+    note(box, "Light reflected from the surface interferes with a reference inside the probe. Height changes shift the fringes, which are converted to a profile without touching the sample.");
     function surf(u) {
       var h = 0.15 * Math.sin(u * 40) * 0.15;
       if (u > 0.18 && u < 0.32) h += 0.5; if (u > 0.42 && u < 0.5) h -= 0.35;
@@ -337,7 +337,7 @@
     var st = setup(box, "A generic arterial pulse waveform with systolic peak and dicrotic notch");
     var hr = 72, ho = readout(st);
     slider(st, "Heart rate", 50, 120, 1, hr, function (v) { return v + " bpm"; }, function (v) { hr = v; });
-    note(box, "Illustration of a generic radial pulse. A skin-mounted interferometer converts the small surface displacement into a phase change, resolving features such as the systolic peak and the dicrotic notch.");
+    note(box, "Generic radial pulse waveform. A skin-mounted interferometer converts the small surface displacement into a phase change, resolving features such as the systolic peak and the dicrotic notch.");
     function beat(p) { // p in 0..1 of one cycle
       return 1.0 * Math.exp(-Math.pow((p - 0.15) / 0.06, 2)) + 0.45 * Math.exp(-Math.pow((p - 0.32) / 0.07, 2)) + 0.32 * Math.exp(-Math.pow((p - 0.48) / 0.08, 2));
     }
@@ -375,7 +375,7 @@
     var st = setup(box, "Vortices shed by a trapezoidal bluff body load two metal-encapsulated fibre probes across the pipe; the summed wavelength shift is autocorrelated to give the integral time scale and the convection velocity");
     var U = 0.76, vo = readout(st);
     slider(st, "Flow velocity", 0.29, 1.97, 0.01, U, function (x) { return x.toFixed(2) + " m/s · " + (x * Math.PI * 0.0118 * 0.0118 * 3600).toFixed(2) + " m³/h"; }, function (x) { U = x; });
-    note(box, "Illustration of the dual-probe vortex flowmeter (Maurya et al., IEEE Trans. Instrum. Meas. 72, 7006408, 2023). A 6 mm trapezoidal bluff body sheds vortices in a 23.6 mm pipe. Two metal-encapsulated SMF-PCF-SMF needle probes stand across the pipe 6 mm and 21 mm downstream. Each passing vortex loads the probe, which moves by nanometres to microns, and the strain shifts the interference spectrum. One source and one detector record the summed wavelength shift. The first zero crossing of its autocorrelation gives the integral time scale (ITS), and vc = L/ITS with L = 15 mm. Each vortex gains strength over a formation length of about one body width, where P-1 sits, then decays as it travels: its core spreads, so peak vorticity drops faster than circulation, and P-2 sees a weaker, less regular vortex. Decay is slower at higher Reynolds number. The strip above the pipe tracks both quantities. The colour map and decay curves are a simplified model guided by the CFD contours in the paper, not a CFD result.");
+    note(box, "Dual-probe vortex flowmeter. A 6 mm trapezoidal bluff body sheds vortices in a 23.6 mm pipe. Two metal-encapsulated SMF-PCF-SMF needle probes stand across the pipe 6 mm and 21 mm downstream. Each passing vortex loads the probe, which moves by nanometres to microns, and the strain shifts the interference spectrum. One source and one detector record the summed wavelength shift. The first zero crossing of its autocorrelation gives the integral time scale (ITS), and vc = L/ITS with L = 15 mm. Each vortex gains strength over a formation length of about one body width, where P-1 sits, then decays as it travels: its core spreads, so peak vorticity drops faster than circulation, and P-2 sees a weaker, less regular vortex. Decay is slower at higher Reynolds number. The strip above the pipe tracks both quantities. Sensor design from Maurya et al., IEEE Trans. Instrum. Meas. 72, 7006408 (2023). The vorticity map and decay curves are a reduced-order model informed by the reported CFD contours.");
     var Dp = 23.6, d = 6, Lb = 4.5, xf0 = 9, xr = xf0 + Lb, xp1 = xr + 6, Ls = 15, xp2 = xp1 + Ls, XL = 75, St = 0.285, KV = 1 / 40, fs = 4000, nu = 1e-6;
     function vc() { return 0.95 * U; }
     function freq() { return St * U / (d / 1000); }
@@ -646,7 +646,7 @@
     var st = setup(box, "Vehicles cross two buried fibre probes wired in parallel; the single output signal shows two wavelength shifts per axle, from which speed, wheelbase, weight and class are found");
     var rate = 10, vo = readout(st);
     slider(st, "Traffic", 4, 30, 1, rate, function (x) { return x + " veh/min"; }, function (x) { rate = x; });
-    note(box, "Illustration of the fibre weigh-in-motion system (Chatterjee, Maurya et al., IEEE Trans. Intell. Transp. Syst., 2025). Two SMF-PCF-SMF probes lie under the road across the lane, wired in parallel to one interrogator channel, so each axle gives two wavelength shifts, one per probe. Speed is the probe spacing divided by the time between shifts 1 and 3, and wheelbase is speed times the time between shifts 1 and 2. Shift height follows wheel load at about 40 pm per 100 kg. ANN models take the processed signal and return speed, weight, wheelbase and class. The paper used a 5.8 m spacing; here it is 8 m so that even a bus clears the first probe before reaching the second.");
+    note(box, "Fibre-optic weigh-in-motion. Two SMF-PCF-SMF probes lie under the road across the lane, wired in parallel to one interrogator channel, so each axle gives two wavelength shifts, one per probe. Speed is the probe spacing divided by the time between shifts 1 and 3, and wheelbase is speed times the time between shifts 1 and 2. Shift height follows wheel load at about 40 pm per 100 kg. ANN models take the processed signal and return speed, weight, wheelbase and class. System from Chatterjee, Maurya et al., IEEE Trans. Intell. Transp. Syst. (2025). The reported probe spacing was 5.8 m; 8 m is used here so that a bus clears the first probe before reaching the second.");
     var CL = [
       { n: "bicycle", len: 1.8, wd: 0.6, ax: [0.35, 1.45], ld: [35, 50], v: [12, 20], p: 0.16, c: "#9fe3c0" },
       { n: "motorcycle", len: 2.1, wd: 0.8, ax: [0.4, 1.75], ld: [80, 140], v: [20, 45], p: 0.26, c: "#c6a6ff" },

@@ -34,7 +34,7 @@ window.SITE_CONTENT = {
    "Infrastructure and pipelines",
    "Road and rail traffic"
   ],
-  "note": "Illustrative simulation, not measured data."
+  "note": "Simulated signals for demonstration; not measured data."
  },
  "research": [
   {

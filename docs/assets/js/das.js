@@ -1,4 +1,4 @@
-/* Illustrative DAS simulation: subsea cable scene plus a scrolling waterfall that shares the distance axis.
+/* DAS simulation: subsea cable scene plus a scrolling waterfall that shares the distance axis.
    Synthetic data from a simple physical model (source levels, spreading, coupling, noise). Not measured data. */
 (function () {
   "use strict";
