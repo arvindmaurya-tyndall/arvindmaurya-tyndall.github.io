@@ -1,263 +1,462 @@
 /* Illustrative DAS simulation: subsea cable scene plus a scrolling waterfall that shares the distance axis.
-   Physics is simplified and time is compressed. Not measured data. */
+   Synthetic data from a simple physical model (source levels, spreading, coupling, noise). Not measured data. */
 (function () {
   "use strict";
-  var N = 220;            // channels along the cable
-  var R = 200;            // waterfall rows kept
-  var L = 40;             // cable length shown, km
-  var DT = 0.045;         // simulated seconds per row
-  var X0 = 0.085;         // fraction of width where the cable starts (shore)
-  var t = 0, events = [], scene, wf, sctx, wctx, off, octx, img, lut, running = false, visible = true;
-  var lastAuto = 0, cycle = ["ship", "whale", "quake"], cycleIdx = 0, rowVals = new Float32Array(N), glow = new Float32Array(N);
+  var N = 240;              // channels, 50 m apart
+  var R = 240;              // waterfall rows kept
+  var L = 12;               // cable length, km
+  var ON = 1.0;             // onshore section, km
+  var X0 = 0.1;             // fraction of width used by the time axis
+  var SCALES = {
+    min: { dt: 2.5, txt: "10 min window · 2.5 s rows · 50 m channels" },
+    sec: { dt: 0.06, txt: "14 s window · 60 ms rows · 50 m channels" }
+  };
+  var scale = "min", view = "strain", reduceMotion = false, warming = false;
+  var t = 0, rowCount = 0, running = false, visible = true, lastAuto = -1e9, frame = 0;
+  var cycle = ["ship", "whale", "ship", "quake"], cycleIdx = 0, active = "idle";
+  var events = [], vehicles = [], picks = [];
+  var coup = new Float32Array(N), bad = new Uint8Array(N);
+  var mu = new Float32Array(N), sd = new Float32Array(N), eSm = new Float32Array(N);
+  var vRow = new Float32Array(N), eRow = new Float32Array(N), zRow = new Float32Array(N), glow = new Float32Array(N);
+  var vBuf = new Float32Array(N * R), zBuf = new Float32Array(N * R), rowDt = new Float32Array(R), rowMark = new Uint8Array(R);
+  var scene, wf, sctx, wctx, off, octx, img, lutS, lutZ, readEl, capEl;
+
   var captions = {
-    ship: "Ship: a moving source leaves a slanted track. Its slope is the speed along the cable (time compressed here).",
-    whale: "Whale call: each call arrives first at the closest point of cable, giving a hyperbola with its apex above the animal.",
-    quake: "Earthquake: a distant source sweeps the whole cable almost at once. The P wave comes first, then a stronger S wave and a long coda.",
-    idle: "Each column of the waterfall is a few metres of fibre. Trigger an event to see its signature."
+    ship: "Ship transit. Propeller and engine noise couples into the cable along a band that follows the vessel, so it leaves a slanted, slightly wandering track. The slope is the speed along the cable. Switch to Detection to see the automatic pick.",
+    crossing: "Ship crossing the cable. Noise is strongest where the ship passes overhead and fades with distance either side, so the energy narrows to a waist. The waist marks where and when it crossed.",
+    whale: "Fin whale calls. Each call reaches the nearest part of the cable first, so arrivals form hyperbolas. The apex sits above the animal and the curvature follows the speed of sound in water, about 1.5 km/s.",
+    quake: "Regional earthquake. The P wave arrives first, then a stronger S wave and a long coda. Both fronts are tilted because the source lies beyond the far end of the cable. The S-P delay gives the distance.",
+    idle: "Each column is a 50 m section of fibre and each row a time step. The busy strip on the left is road traffic over the onshore section. Vertical stripes come from uneven coupling between cable and seabed."
   };
 
   function rnd() { return Math.random() * 2 - 1; }
-  function gauss() { return (Math.random() + Math.random() + Math.random() + Math.random() - 2) * 0.87; }
-  function xKm(i) { return (i / (N - 1)) * L; }
+  function gauss() { return (Math.random() + Math.random() + Math.random() + Math.random() - 2) * 1.73; }
+  function expo() { return -Math.log(1 - Math.random()); }
+  function xKm(i) { return (i + 0.5) * L / N; }
+  function dt() { return SCALES[scale].dt; }
 
-  function buildLut() {
-    lut = new Uint8ClampedArray(256 * 3);
-    var base = [5, 12, 23], pos = [255, 176, 72], pos2 = [255, 236, 200], neg = [79, 209, 224], neg2 = [214, 250, 255];
+  /* colour maps */
+  function ramp(stops) {
+    var out = new Uint8ClampedArray(256 * 3);
     for (var k = 0; k < 256; k++) {
-      var v = (k - 127.5) / 127.5, a = Math.min(1, Math.abs(v)), c1 = v > 0 ? pos : neg, c2 = v > 0 ? pos2 : neg2, out = [];
-      for (var j = 0; j < 3; j++) {
-        var m = a < 0.7 ? base[j] + (c1[j] - base[j]) * (a / 0.7) : c1[j] + (c2[j] - c1[j]) * ((a - 0.7) / 0.3);
-        out.push(m);
-      }
-      lut[k * 3] = out[0]; lut[k * 3 + 1] = out[1]; lut[k * 3 + 2] = out[2];
+      var f = k / 255, j = 0;
+      while (j < stops.length - 2 && f > stops[j + 1][0]) j++;
+      var a = stops[j], b = stops[j + 1], u = (f - a[0]) / (b[0] - a[0]);
+      for (var c = 0; c < 3; c++) out[k * 3 + c] = a[1][c] + (b[1][c] - a[1][c]) * Math.max(0, Math.min(1, u));
+    }
+    return out;
+  }
+  function buildLuts() {
+    lutS = ramp([[0, [214, 250, 255]], [0.15, [79, 209, 224]], [0.4, [10, 40, 60]], [0.5, [5, 12, 23]], [0.6, [70, 40, 10]], [0.85, [255, 176, 72]], [1, [255, 236, 200]]]);
+    lutZ = ramp([[0, [4, 6, 15]], [0.18, [22, 14, 48]], [0.4, [92, 30, 110]], [0.6, [190, 60, 90]], [0.78, [240, 120, 60]], [0.9, [252, 190, 90]], [1, [254, 244, 210]]]);
+  }
+  /* cable coupling: smooth variation plus a few poorly coupled or noisy channels */
+  function buildCoupling() {
+    var w = 0;
+    for (var i = 0; i < N; i++) {
+      w = 0.85 * w + 0.15 * rnd();
+      coup[i] = Math.max(0.45, 1 + 1.6 * w + 0.18 * rnd());
+      bad[i] = Math.random() < 0.035 ? 1 : 0;
+      if (xKm(i) < ON) coup[i] *= 1.35;
     }
   }
 
-  /* event factories, all in km and seconds */
-  function addEvent(type) {
-    if (type === "ship") {
-      var dir = Math.random() < 0.5 ? 1 : -1;
-      events.push({ type: "ship", t0: t, x0: dir > 0 ? 6 + Math.random() * 6 : 34 - Math.random() * 6, v: dir * (2.2 + Math.random() * 0.8), dur: 6.5 });
-    } else if (type === "whale") {
-      events.push({ type: "whale", t0: t, xw: 12 + Math.random() * 20, d: 1.2 + Math.random() * 0.8, c: 1.5, every: 1.6, calls: 4, len: 0.28, f: 7 });
-    } else if (type === "quake") {
-      events.push({ type: "quake", t0: t, xe: L + 70, D: 55, vp: 12, vs: 7, dur: 9 });
+  /* sources, all in km and real seconds */
+  function spawnShip(kind) {
+    var dir = Math.random() < 0.5 ? 1 : -1;
+    if (kind === "crossing") {
+      var side = Math.random() < 0.5 ? 1 : -1, vperp = 5 + Math.random() * 2;
+      events.push({ type: "ship", kind: "crossing", t0: t, s: 3 + Math.random() * 6, y: side * 1.7, vpar: dir * (0.8 + Math.random()) / 1000, vperp: -side * vperp / 1000, base: 0, A: 0.12, w: 0.05, life: 620 });
+    } else {
+      var v = (4.5 + Math.random() * 3) / 1000;
+      events.push({ type: "ship", kind: "transit", t0: t, s: dir > 0 ? ON + 0.6 + Math.random() * 2.4 : L - 0.6 - Math.random() * 2.4, y: (Math.random() < 0.5 ? 1 : -1) * (0.07 + Math.random() * 0.2), vpar: dir * v, vperp: rnd() * 0.0002, base: dir * v, A: 0.12, w: 0.016, life: 960 });
     }
+    picks = [];
+  }
+  function spawnWhale() {
+    events.push({ type: "whale", t0: t, xw: 3.5 + Math.random() * 7, d: 0.8 + Math.random() * 0.7, c: 1.5, every: 4.6, calls: 3, len: 1.0, life: 3 * 4.6 + 9 });
+  }
+  function spawnQuake() {
+    events.push({ type: "quake", t0: t, xe: L + 55, yo: 45, vp: 6.5, vs: 3.7, life: 30 });
+  }
+  function spawnVehicle() {
+    var dir = Math.random() < 0.5 ? 1 : -1;
+    vehicles.push({ x: dir > 0 ? 0 : ON, v: dir * (11 + Math.random() * 14) / 1000, a: 0.012 + Math.random() * 0.03 });
   }
 
-  function field(i, now) {
-    var x = xKm(i), v = gauss() * 0.06;
-    // ocean microseism, strongest in shallow water near shore
-    v += 0.11 * Math.exp(-x / 7) * Math.sin(2 * Math.PI * (0.35 * now - x / 3.2));
-    for (var k = 0; k < events.length; k++) {
-      var e = events[k], tt = now - e.t0;
-      if (e.type === "ship") {
-        if (tt < 0 || tt > e.dur) continue;
-        var xs = e.x0 + e.v * tt, dx = x - xs, env = Math.min(1, tt / 0.6, (e.dur - tt) / 0.6);
-        v += env * (0.75 * Math.exp(-(dx * dx) / 0.9) * gauss() + 0.25 * Math.exp(-(dx * dx) / 6) * Math.sin(40 * now + dx));
-      } else if (e.type === "whale") {
-        var r = Math.sqrt((x - e.xw) * (x - e.xw) + e.d * e.d), amp = 1.1 / (1 + 0.18 * (r - e.d));
-        for (var c = 0; c < e.calls; c++) {
-          var ta = c * e.every + r / e.c, s = tt - ta;
-          if (s > 0 && s < e.len) v += amp * Math.sin(Math.PI * s / e.len) * Math.sin(2 * Math.PI * e.f * s);
+  /* one row of synthetic data: signed strain v (display) and band energy e (detection) */
+  function computeRow() {
+    var h = dt(), now = t, cm = Math.random() < 0.01 ? gauss() * 0.14 : 0, i, k;
+    for (i = 0; i < N; i++) {
+      var x = xKm(i), n0 = 0.0022 * coup[i] * coup[i] * (bad[i] ? 5 : 1);
+      var e = n0 * expo(), v = gauss() * Math.sqrt(n0);
+      if (x < ON) {
+        e += n0 * 1.2 * expo();
+        for (k = 0; k < vehicles.length; k++) {
+          var dv = x - vehicles[k].x, ee = vehicles[k].a * Math.exp(-dv * dv / 0.0018) * coup[i];
+          if (ee > 1e-5) { e += ee * (0.5 + Math.random()); v += gauss() * Math.sqrt(ee); }
         }
-      } else if (e.type === "quake") {
-        var rq = Math.sqrt((e.xe - x) * (e.xe - x) + e.D * e.D), rmin = Math.sqrt((e.xe - L) * (e.xe - L) + e.D * e.D);
-        var tp = 0.3 + (rq - rmin) / e.vp, ts = 1.0 + (rq - rmin) / e.vs;
-        var sp = tt - tp, ss = tt - ts;
-        if (sp > 0 && sp < 1.4) v += 0.45 * Math.exp(-sp * 2.5) * Math.sin(2 * Math.PI * 3.5 * sp);
-        if (ss > 0 && ss < 6) v += (1.15 * Math.exp(-ss * 2.2) * Math.sin(2 * Math.PI * 2 * ss) + 0.5 * Math.exp(-ss * 0.55) * gauss());
+      } else if (scale === "sec") {
+        v += 0.05 * Math.exp(-(x - ON) / 3) * Math.sin(2 * Math.PI * (0.2 * now - x / 1.4)); // swell and microseism, filtered out of the detection band
       }
+      for (k = 0; k < events.length; k++) {
+        var ev = events[k], tt = now - ev.t0;
+        if (ev.type === "ship") {
+          var dx = x - ev.s, r2 = dx * dx + ev.y * ev.y + 0.0025;
+          var es = ev.A * ev.w / (r2 + ev.w) * (0.45 + 1.1 * Math.random()) * Math.min(1, coup[i]) * Math.min(1, tt / 40 + 0.05);
+          e += es; v += gauss() * Math.sqrt(es);
+        } else if (ev.type === "whale") {
+          var r = Math.sqrt((x - ev.xw) * (x - ev.xw) + ev.d * ev.d), amp = 0.42 / (1 + 0.45 * (r - ev.d)) * Math.min(1.2, coup[i]);
+          for (var c = 0; c < ev.calls; c++) {
+            var s = tt - 0.4 - c * ev.every - r / ev.c;
+            if (s > 0 && s < ev.len) {
+              var w = amp * Math.sin(Math.PI * s / ev.len);
+              v += w * Math.sin(2 * Math.PI * 2.6 * s); e += 0.5 * w * w;
+            }
+          }
+        } else if (ev.type === "quake") {
+          var rq = Math.sqrt((ev.xe - x) * (ev.xe - x) + ev.yo * ev.yo), rmin = Math.sqrt((ev.xe - L) * (ev.xe - L) + ev.yo * ev.yo);
+          var sp = tt - 0.6 - (rq - rmin) / ev.vp, ss = tt - 0.6 - (rq / ev.vs - rmin / ev.vp), g = Math.min(1.3, coup[i]);
+          if (sp > 0 && sp < 9) { var wp = 0.42 * g * Math.exp(-sp / 1.3) * (1 - Math.exp(-sp * 25)); v += wp * Math.sin(2 * Math.PI * 3.1 * sp) + 0.25 * wp * gauss(); e += 0.6 * wp * wp; }
+          if (ss > 0 && ss < 20) { var ws = g * (0.85 * Math.exp(-ss / 1.1) + 0.28 * Math.exp(-ss / 4.5)) * (1 - Math.exp(-ss * 18)); v += ws * (0.75 * Math.sin(2 * Math.PI * 1.7 * ss) + 0.35 * gauss()); e += 0.6 * ws * ws; }
+        }
+      }
+      if (cm) { v += cm; e += 0.25 * cm * cm; }
+      vRow[i] = v; eRow[i] = e;
     }
-    return v;
+    // detection: smooth energy, robust per-channel background, z-score
+    for (i = 0; i < N; i++) {
+      var em = (eRow[Math.max(0, i - 1)] + eRow[i] + eRow[Math.min(N - 1, i + 1)]) / 3;
+      eSm[i] = 0.55 * eSm[i] + 0.45 * em;
+      var le = Math.log(eSm[i] + 1e-6), z = (le - mu[i]) / Math.max(0.25, sd[i]);
+      var a = warming ? 0.05 : 0.004;
+      if (z < 1.5 || warming) { mu[i] += a * (le - mu[i]); sd[i] += a * (Math.abs(le - mu[i]) * 1.25 - sd[i]); }
+      zRow[i] = z;
+    }
+  }
+
+  function advanceSources() {
+    var h = dt();
+    events.forEach(function (ev) {
+      if (ev.type !== "ship") return;
+      if (ev.kind === "transit") { ev.vpar += gauss() * 0.012 * ev.base; ev.vpar = Math.max(Math.min(ev.vpar, ev.base * 1.15), ev.base * 0.85) || ev.vpar; ev.y += gauss() * 0.0016; }
+      ev.s += ev.vpar * h; ev.y += ev.vperp * h;
+    });
+    if (Math.random() < h / 22) spawnVehicle();
+    vehicles.forEach(function (c) { c.x += c.v * h; });
+    vehicles = vehicles.filter(function (c) { return c.x >= -0.05 && c.x <= ON + 0.05; });
+    events = events.filter(function (ev) {
+      var age = t - ev.t0;
+      if (ev.type === "ship") return age < ev.life && ev.s > -0.5 && ev.s < L + 0.5;
+      return age < ev.life;
+    });
+  }
+
+  /* simple tracker: strongest smoothed z on the marine section, kept if continuous */
+  function track() {
+    var ship = currentShip();
+    if (!ship || scale !== "min") return;
+    var best = -1, bi = -1, i0 = Math.ceil(ON / L * N) + 4;
+    for (var i = i0 + 2; i < N - 2; i++) {
+      var zs = (zRow[i - 2] + zRow[i - 1] + zRow[i] + zRow[i + 1] + zRow[i + 2]) / 5;
+      if (zs > best) { best = zs; bi = i; }
+    }
+    if (best < 3.2) return;
+    var x = xKm(bi), last = picks[picks.length - 1];
+    if (last && rowCount - last.row < 14 && Math.abs(x - last.x) > 0.45) return;
+    picks.push({ row: rowCount, t: t, x: x, z: best });
+    while (picks.length && rowCount - picks[0].row > R) picks.shift();
+  }
+  function currentShip() { for (var k = events.length - 1; k >= 0; k--) if (events[k].type === "ship") return events[k]; return null; }
+  function speedEstimate() {
+    var p = [], last = null;
+    for (var k = picks.length - 1; k >= 0; k--) { var q = picks[k]; if (rowCount - q.row > 110) break; if (last && (last.row - q.row > 14 || Math.abs(last.x - q.x) > 0.45)) break; p.push(q); last = q; }
+    if (p.length < 14) return null;
+    var n = p.length, st = 0, sx = 0, stt = 0, stx = 0;
+    p.forEach(function (q) { st += q.t; sx += q.x; stt += q.t * q.t; stx += q.t * q.x; });
+    var den = n * stt - st * st; if (!den) return null;
+    return (n * stx - st * sx) / den * 1000; // m/s
   }
 
   function step() {
-    t += DT;
-    events = events.filter(function (e) {
-      var age = t - e.t0;
-      return e.type === "whale" ? age < e.calls * e.every + 30 / e.c : age < e.dur + 8;
-    });
+    t += dt(); rowCount++;
+    advanceSources();
+    computeRow();
+    track();
+    vBuf.copyWithin(N, 0, (R - 1) * N); zBuf.copyWithin(N, 0, (R - 1) * N);
+    rowDt.copyWithin(1, 0, R - 1); rowMark.copyWithin(1, 0, R - 1);
+    vBuf.set(vRow, 0); zBuf.set(zRow, 0); rowDt[0] = dt(); rowMark[0] = 0;
     var d = img.data;
     d.copyWithin(N * 4, 0, (R - 1) * N * 4);
+    paintRow(0);
+    for (var i = 0; i < N; i++) glow[i] = Math.max(glow[i] * 0.9, Math.min(1, (view === "detect" ? (zRow[i] - 2.5) / 4 : Math.abs(vRow[i]) * 2.2 - 0.25)));
+  }
+  function paintRow(r) {
+    var d = img.data, o = r * N;
     for (var i = 0; i < N; i++) {
-      var v = field(i, t);
-      rowVals[i] = v;
-      glow[i] = Math.max(glow[i] * 0.93, Math.min(1, Math.abs(v) - 0.12));
-      var k = Math.max(0, Math.min(255, Math.round(127.5 + v * 127.5))) * 3;
-      d[i * 4] = lut[k]; d[i * 4 + 1] = lut[k + 1]; d[i * 4 + 2] = lut[k + 2]; d[i * 4 + 3] = 255;
+      var k = view === "detect" ? Math.max(0, Math.min(255, Math.round((zBuf[o + i] + 1) / 7 * 255))) * 3 : Math.max(0, Math.min(255, Math.round(127.5 + vBuf[o + i] / 0.7 * 127.5))) * 3;
+      var lut = view === "detect" ? lutZ : lutS, p = (o + i) * 4;
+      d[p] = lut[k]; d[p + 1] = lut[k + 1]; d[p + 2] = lut[k + 2]; d[p + 3] = 255;
     }
   }
+  function repaint() { for (var r = 0; r < R; r++) paintRow(r); }
 
+  /* drawing helpers */
   function size(c) {
     var dpr = Math.min(2, window.devicePixelRatio || 1), r = c.getBoundingClientRect();
     c.width = Math.max(1, Math.round(r.width * dpr)); c.height = Math.max(1, Math.round(r.height * dpr));
-    return dpr;
   }
   function resize() { size(scene); size(wf); draw(); }
-
-  function seabedY(fx, H) { // fx 0..1 along width
-    var shelf = Math.min(1, Math.max(0, (fx - X0) / 0.35));
-    return H * (0.36 + 0.42 * (1 - Math.pow(1 - shelf, 2))) + Math.sin(fx * 23) * H * 0.012;
-  }
+  function px(W, km) { var k = W / (scene.getBoundingClientRect().width || W), x0 = Math.max(W * X0, 54 * k), x1 = W - 6 * k; return x0 + (x1 - x0) * km / L; }
 
   function drawScene() {
-    var W = scene.width, H = scene.height, g = sctx, s = H / 170;
+    var W = scene.width, H = scene.height, g = sctx, s = W / (scene.getBoundingClientRect().width || W);
+    var landY = H * 0.27, seaY = H * 0.31, shore = px(W, ON);
+    function bedY(km) { return km <= ON ? landY + 5 * s : seaY + (H * 0.5) * (1 - Math.exp(-(km - ON) / 3.2)) + Math.sin(km * 2.7) * 2 * s + 6 * s; }
     g.clearRect(0, 0, W, H);
-    var sky = g.createLinearGradient(0, 0, 0, H * 0.3);
-    sky.addColorStop(0, "#0b1a2e"); sky.addColorStop(1, "#10243d");
-    g.fillStyle = sky; g.fillRect(0, 0, W, H * 0.3);
-    var sea = g.createLinearGradient(0, H * 0.28, 0, H);
-    sea.addColorStop(0, "#0e3553"); sea.addColorStop(1, "#061526");
-    g.fillStyle = sea; g.fillRect(0, H * 0.28, W, H);
-    // surface ripple
-    g.strokeStyle = "rgba(140,200,230,.35)"; g.lineWidth = 1 * s; g.beginPath();
-    for (var x = 0; x <= W; x += 6 * s) g.lineTo(x, H * 0.28 + Math.sin(x / (18 * s) + t * 2) * 1.5 * s);
+    var sky = g.createLinearGradient(0, 0, 0, seaY); sky.addColorStop(0, "#0b1a2e"); sky.addColorStop(1, "#122a45");
+    g.fillStyle = sky; g.fillRect(0, 0, W, seaY);
+    var sea = g.createLinearGradient(0, seaY, 0, H); sea.addColorStop(0, "#0e3553"); sea.addColorStop(1, "#061526");
+    g.fillStyle = sea; g.fillRect(shore - 10 * s, seaY, W, H);
+    g.strokeStyle = "rgba(140,200,230,.35)"; g.lineWidth = s; g.beginPath();
+    for (var x = shore; x <= W; x += 6 * s) g.lineTo(x, seaY + Math.sin(x / (18 * s) + t * (scale === "sec" ? 1.2 : 0.06)) * 1.4 * s);
     g.stroke();
-    // land and seabed
-    g.fillStyle = "#1a2a33"; g.beginPath(); g.moveTo(0, H);
-    g.lineTo(0, H * 0.22); g.lineTo(W * X0 * 0.8, H * 0.22); g.lineTo(W * X0 * 1.15, H * 0.36);
-    for (var p = X0 * 1.15; p <= 1.001; p += 0.01) g.lineTo(W * p, seabedY(p, H) + 6 * s);
+    // land, beach, seabed
+    g.fillStyle = "#1b2b34"; g.beginPath(); g.moveTo(0, H); g.lineTo(0, landY); g.lineTo(shore - 8 * s, landY); g.lineTo(shore + 14 * s, seaY + 8 * s);
+    for (var km = ON + 0.15; km <= L + 0.01; km += 0.1) g.lineTo(px(W, km), bedY(km) + 4 * s);
     g.lineTo(W, H); g.closePath(); g.fill();
+    g.fillStyle = "#2a3d48"; g.fillRect(0, landY - 2 * s, shore - 8 * s, 2 * s); // road
     // cable
-    var x0 = W * X0, x1 = W - 4 * s;
-    function cy(px) { var fx = px / W; return fx < X0 * 1.15 ? H * 0.22 + (H * 0.36 - H * 0.22) * Math.max(0, (fx - X0 * 0.8) / (X0 * 0.35)) : seabedY(fx, H) + 4 * s; }
-    g.lineWidth = 2 * s; g.strokeStyle = "rgba(230,237,246,.35)"; g.beginPath();
-    for (var i = 0; i < N; i++) { var px = x0 + (x1 - x0) * i / (N - 1); i ? g.lineTo(px, cy(px)) : g.moveTo(px, cy(px)); }
+    g.lineWidth = 2 * s; g.strokeStyle = "rgba(230,237,246,.32)"; g.beginPath();
+    for (var i = 0; i < N; i++) { var q = px(W, xKm(i)), y = i ? bedY(xKm(i)) : landY + 5 * s; i ? g.lineTo(q, y) : g.moveTo(px(W, 0), y); }
     g.stroke();
-    // strained sections glow with current signal
     for (var j = 0; j < N; j++) {
-      if (glow[j] <= 0.02) continue;
-      var qx = x0 + (x1 - x0) * j / (N - 1), v = rowVals[j];
-      g.fillStyle = (v >= 0 ? "rgba(255,176,72," : "rgba(79,209,224,") + Math.min(0.9, glow[j]).toFixed(2) + ")";
-      g.fillRect(qx - 1.5 * s, cy(qx) - 3 * s, 3 * s, 6 * s);
+      if (glow[j] <= 0.03) continue;
+      var qx = px(W, xKm(j)), v = vRow[j];
+      g.fillStyle = (view === "detect" || v >= 0 ? "rgba(255,176,72," : "rgba(79,209,224,") + Math.min(0.9, glow[j]).toFixed(2) + ")";
+      g.fillRect(qx - 1.4 * s, bedY(xKm(j)) - 3 * s, 2.8 * s, 6 * s);
     }
-    // laser pulse travelling outwards
-    var ph = (t * 0.55) % 1, ppx = x0 + (x1 - x0) * ph;
-    var gr = g.createRadialGradient(ppx, cy(ppx), 0, ppx, cy(ppx), 12 * s);
-    gr.addColorStop(0, "rgba(255,255,255,.95)"); gr.addColorStop(0.3, "rgba(79,209,224,.6)"); gr.addColorStop(1, "rgba(79,209,224,0)");
-    g.fillStyle = gr; g.beginPath(); g.arc(ppx, cy(ppx), 12 * s, 0, 7); g.fill();
-    // interrogator hut
-    g.fillStyle = "#223a52"; g.fillRect(W * X0 * 0.18, H * 0.22 - 20 * s, 30 * s, 20 * s);
-    g.fillStyle = "#4fd1e0"; g.fillRect(W * X0 * 0.18 + 5 * s, H * 0.22 - 14 * s, 6 * s, 3 * s);
-    g.fillStyle = "rgba(230,237,246,.7)"; g.font = (10 * s) + "px PlexMono, monospace";
-    g.fillText("interrogator", 4 * s, H * 0.22 - 26 * s);
-    // event sprites
-    events.forEach(function (e) {
-      var tt = t - e.t0;
-      if (e.type === "ship" && tt <= e.dur) {
-        var sx = x0 + (x1 - x0) * ((e.x0 + e.v * tt) / L), sy = H * 0.28;
+    // laser pulse
+    var ph = (performance.now() / 1800) % 1, pkm = ph * L, ppx = px(W, pkm), ppy = bedY(pkm);
+    var gr = g.createRadialGradient(ppx, ppy, 0, ppx, ppy, 11 * s);
+    gr.addColorStop(0, "rgba(255,255,255,.95)"); gr.addColorStop(0.3, "rgba(79,209,224,.55)"); gr.addColorStop(1, "rgba(79,209,224,0)");
+    g.fillStyle = gr; g.beginPath(); g.arc(ppx, ppy, 11 * s, 0, 7); g.fill();
+    // interrogator and vehicles
+    g.fillStyle = "#223a52"; g.fillRect(px(W, 0) - 30 * s, landY - 18 * s, 26 * s, 18 * s);
+    g.fillStyle = "#4fd1e0"; g.fillRect(px(W, 0) - 25 * s, landY - 12 * s, 6 * s, 3 * s);
+    g.fillStyle = "rgba(230,237,246,.7)"; g.font = (9.5 * s) + "px PlexMono, monospace";
+    g.fillText("interrogator", 4 * s, landY - 24 * s);
+    vehicles.forEach(function (c) { var cx = px(W, c.x); g.fillStyle = "#c9d4e0"; g.fillRect(cx - 4 * s, landY - 6 * s, 8 * s, 4 * s); });
+    // sources
+    events.forEach(function (ev) {
+      var tt = t - ev.t0;
+      if (ev.type === "ship") {
+        var sx = px(W, ev.s), near = Math.max(0.35, 1 - Math.abs(ev.y) / 2.2), sy = seaY, k = near * s;
+        g.globalAlpha = 0.45 + 0.55 * near;
         g.fillStyle = "#e6edf6"; g.beginPath();
-        g.moveTo(sx - 16 * s, sy - 2 * s); g.lineTo(sx + 16 * s, sy - 2 * s); g.lineTo(sx + 11 * s, sy + 5 * s); g.lineTo(sx - 12 * s, sy + 5 * s); g.closePath(); g.fill();
-        g.fillRect(sx - 6 * s, sy - 9 * s, 10 * s, 7 * s);
-        g.strokeStyle = "rgba(255,176,72,.45)"; g.lineWidth = 1 * s;
-        for (var k = 1; k <= 3; k++) { var rr = ((tt * 30 + k * 14) % 42) * s; g.beginPath(); g.arc(sx, sy + 6 * s, rr, 0.15 * Math.PI, 0.85 * Math.PI); g.stroke(); }
-      } else if (e.type === "whale") {
-        var wx = x0 + (x1 - x0) * (e.xw / L), wy = H * 0.5;
-        g.fillStyle = "#9fb6c9"; g.beginPath(); g.ellipse(wx, wy, 18 * s, 6 * s, 0, 0, 7); g.fill();
+        g.moveTo(sx - 16 * k, sy - 2 * k); g.lineTo(sx + 16 * k, sy - 2 * k); g.lineTo(sx + 11 * k, sy + 5 * k); g.lineTo(sx - 12 * k, sy + 5 * k); g.closePath(); g.fill();
+        g.fillRect(sx - 6 * k, sy - 9 * k, 10 * k, 7 * k);
+        g.strokeStyle = "rgba(255,176,72,.45)"; g.lineWidth = s;
+        for (var n = 1; n <= 3; n++) { var rr = ((performance.now() / 40 + n * 14) % 42) * k; g.beginPath(); g.arc(sx, sy + 6 * k, rr, 0.15 * Math.PI, 0.85 * Math.PI); g.stroke(); }
+        g.globalAlpha = 1;
+        drawPlan(ev, W, H, s);
+      } else if (ev.type === "whale") {
+        var wx = px(W, ev.xw), wy = seaY + (bedY(ev.xw) - seaY) * 0.45;
+        g.fillStyle = "#9fb6c9"; g.beginPath(); g.ellipse(wx, wy, 18 * s, 5.5 * s, 0, 0, 7); g.fill();
         g.beginPath(); g.moveTo(wx + 16 * s, wy); g.lineTo(wx + 26 * s, wy - 6 * s); g.lineTo(wx + 26 * s, wy + 6 * s); g.closePath(); g.fill();
         g.lineWidth = 1.2 * s;
-        for (var c = 0; c < e.calls; c++) {
-          var age = tt - c * e.every;
-          if (age < 0 || age > 2.4) continue;
-          g.strokeStyle = "rgba(79,209,224," + (0.7 * (1 - age / 2.4)).toFixed(2) + ")";
-          g.beginPath(); g.arc(wx, wy, (8 + age * 55) * s, 0, 7); g.stroke();
+        for (var c = 0; c < ev.calls; c++) {
+          var age = tt - 0.4 - c * ev.every; if (age < 0 || age > 4) continue;
+          g.strokeStyle = "rgba(79,209,224," + (0.7 * (1 - age / 4)).toFixed(2) + ")";
+          g.beginPath(); g.arc(wx, wy, (8 + age * (W / L) * 1.5 / s * s) , 0, 7); g.stroke();
         }
-      } else if (e.type === "quake" && tt < 7) {
+      } else if (ev.type === "quake" && tt < 18) {
         g.lineWidth = 1.5 * s;
-        for (var q = 0; q < 4; q++) {
-          var a = tt - q * 0.35; if (a < 0) continue;
-          g.strokeStyle = "rgba(255,176,72," + Math.max(0, 0.6 - a * 0.09).toFixed(2) + ")";
-          g.beginPath(); g.arc(W * 1.25, H * 1.6, (a * 0.32 + 0.35) * W, Math.PI, 1.5 * Math.PI); g.stroke();
-        }
+        [[0.6, ev.vp, "255,176,72"], [0.6 + 8.3, ev.vs, "255,120,90"]].forEach(function (ph2) {
+          var a = tt - ph2[0]; if (a < 0) return;
+          var rad = (W - px(W, 0)) * (0.15 + a * ph2[1] / L * 0.5);
+          g.strokeStyle = "rgba(" + ph2[2] + "," + Math.max(0, 0.65 - a * 0.08).toFixed(2) + ")";
+          g.beginPath(); g.arc(W * 1.35, H * 1.7, rad + W * 0.35, Math.PI, 1.5 * Math.PI); g.stroke();
+        });
       }
     });
   }
+  function drawPlan(ev, W, H, s) {
+    var bw = Math.min(150 * s, W * 0.3), bh = 54 * s, bx = W - bw - 8 * s, by = 8 * s;
+    var g = sctx, cx = function (km) { return bx + 8 * s + (bw - 16 * s) * km / L; }, cy = function (y) { return by + bh / 2 + 4 * s + y / 2.2 * (bh / 2 - 10 * s); };
+    g.fillStyle = "rgba(5,12,23,.72)"; g.strokeStyle = "rgba(230,237,246,.18)"; g.lineWidth = s;
+    g.beginPath(); g.rect(bx, by, bw, bh); g.fill(); g.stroke();
+    g.fillStyle = "rgba(230,237,246,.55)"; g.font = (8.5 * s) + "px PlexMono, monospace"; g.fillText("plan view", bx + 6 * s, by + 11 * s);
+    g.strokeStyle = "rgba(230,237,246,.45)"; g.beginPath(); g.moveTo(cx(0), cy(0)); g.lineTo(cx(L), cy(0)); g.stroke();
+    var yy = Math.max(-2.2, Math.min(2.2, ev.y));
+    g.strokeStyle = "rgba(255,176,72,.5)"; g.setLineDash([2 * s, 2 * s]); g.beginPath();
+    g.moveTo(cx(ev.s), cy(yy)); g.lineTo(cx(ev.s + ev.vpar * 240), cy(Math.max(-2.2, Math.min(2.2, ev.y + ev.vperp * 240)))); g.stroke(); g.setLineDash([]);
+    g.fillStyle = "#ffb048"; g.beginPath(); g.arc(cx(ev.s), cy(yy), 3 * s, 0, 7); g.fill();
+  }
 
+  function fmtAge(a) {
+    if (a >= 60) return "-" + (a / 60).toFixed(a < 180 ? 1 : 0) + " min";
+    return "-" + a.toFixed(a < 10 ? 1 : 0) + " s";
+  }
   function drawWaterfall() {
-    var W = wf.width, H = wf.height, g = wctx, x0 = W * X0, x1 = W - 4 * (W / wf.getBoundingClientRect().width || 1);
+    var W = wf.width, H = wf.height, g = wctx, s = W / (wf.getBoundingClientRect().width || W), x0 = px(W, 0), x1 = px(W, L);
     octx.putImageData(img, 0, 0);
     g.fillStyle = "#050c17"; g.fillRect(0, 0, W, H);
     g.imageSmoothingEnabled = true;
-    // newest row at the bottom; older rows move up
-    g.save(); g.translate(0, H); g.scale(1, -1);
-    g.drawImage(off, x0, 0, x1 - x0, H);
-    g.restore();
-    var s = W / (wf.getBoundingClientRect().width || W);
-    g.fillStyle = "rgba(230,237,246,.45)"; g.font = (10 * s) + "px PlexMono, monospace";
-    g.strokeStyle = "rgba(230,237,246,.12)"; g.lineWidth = 1;
-    for (var km = 0; km <= L; km += 10) {
-      var px = x0 + (x1 - x0) * km / L;
-      g.beginPath(); g.moveTo(px, 0); g.lineTo(px, H); g.stroke();
-      if (km < L) g.fillText(km + " km", px + 3 * s, 14 * s);
+    g.save(); g.translate(0, H); g.scale(1, -1); g.drawImage(off, x0, 0, x1 - x0, H); g.restore();
+    var rowH = H / R;
+    // onshore shading
+    g.fillStyle = "rgba(255,255,255,.05)"; g.fillRect(x0, 0, px(W, ON) - x0, H);
+    // distance grid
+    g.font = (9.5 * s) + "px PlexMono, monospace"; g.lineWidth = 1;
+    for (var km = 0; km <= L; km += 2) {
+      var q = px(W, km);
+      g.strokeStyle = "rgba(230,237,246,.10)"; g.beginPath(); g.moveTo(q, 0); g.lineTo(q, H); g.stroke();
+      if (km < L) { g.fillStyle = "rgba(230,237,246,.55)"; g.fillText(km + (km === 0 ? " km" : ""), q + 3 * s, 12 * s); }
     }
+    // time axis from per-row durations (newest at the bottom)
+    g.fillStyle = "rgba(230,237,246,.5)"; g.textAlign = "right";
+    g.fillText("now", x0 - 4 * s, H - 4 * s);
+    var age = 0;
+    for (var r = 0; r < R; r++) {
+      age += rowDt[r];
+      if ((r + 1) % 60 === 0 && r < R - 10) { var y = H - (r + 1) * rowH; g.fillText(fmtAge(age), x0 - 4 * s, y + 3 * s); g.fillRect(x0 - 3 * s, y, 3 * s, 1); }
+      if (rowMark[r]) {
+        var ym = H - (r + 0.5) * rowH;
+        g.strokeStyle = "rgba(230,237,246,.45)"; g.setLineDash([4 * s, 3 * s]); g.beginPath(); g.moveTo(x0, ym); g.lineTo(x1, ym); g.stroke(); g.setLineDash([]);
+        g.textAlign = "left"; g.fillText("time scale changes", x0 + 4 * s, ym - 4 * s); g.textAlign = "right";
+      }
+    }
+    g.textAlign = "left";
+    // picked track
+    if (view === "detect" && picks.length > 1) {
+      g.strokeStyle = "#4fd1e0"; g.lineWidth = 2 * s; g.beginPath();
+      var prev = null;
+      picks.forEach(function (p) {
+        var ago = rowCount - p.row; if (ago >= R) return;
+        var X = px(W, p.x), Y = H - (ago + 0.5) * rowH;
+        if (prev && p.row - prev.row < 14) g.lineTo(X, Y); else g.moveTo(X, Y);
+        prev = p;
+      });
+      g.stroke();
+    }
+    // colour bar
+    var bw = 74 * s, bh = 6 * s, bx = x1 - bw - 4 * s, by = H - 18 * s, lut = view === "detect" ? lutZ : lutS;
+    g.fillStyle = "rgba(5,12,23,.75)"; g.fillRect(bx - 34 * s, by - 13 * s, bw + 38 * s, 30 * s);
+    for (var k = 0; k < bw; k++) { var c = Math.round(k / bw * 255) * 3; g.fillStyle = "rgb(" + lut[c] + "," + lut[c + 1] + "," + lut[c + 2] + ")"; g.fillRect(bx + k, by, 1, bh); }
+    g.fillStyle = "rgba(230,237,246,.7)"; g.font = (8.5 * s) + "px PlexMono, monospace";
+    if (view === "detect") { g.fillText("z", bx - 12 * s, by + 6 * s); g.fillText("-1", bx, by - 3 * s); g.textAlign = "right"; g.fillText("6", bx + bw, by - 3 * s); }
+    else { g.fillText("strain", bx - 32 * s, by + 6 * s); g.fillText("-", bx, by - 3 * s); g.textAlign = "right"; g.fillText("+", bx + bw, by - 3 * s); }
+    g.textAlign = "left";
   }
 
-  function draw() { if (sctx) { drawScene(); drawWaterfall(); } }
+  function readout() {
+    if (!readEl) return;
+    var m = "", ev = events[events.length - 1];
+    if (active === "ship" || active === "crossing") {
+      var sh = currentShip();
+      if (sh && scale === "min") {
+        var est = speedEstimate(), truth = Math.abs(sh.vpar * 1000);
+        if (sh.kind === "crossing") {
+          var apex = picks.reduce(function (a, p) { return !a || p.z > a.z ? p : a; }, null);
+          m = apex ? "Strongest response at " + apex.x.toFixed(1) + " km, the crossing point" : "Waiting for the ship to approach the cable";
+        } else {
+          m = est !== null ? "Estimated speed along cable " + Math.abs(est).toFixed(1) + " m/s (" + (Math.abs(est) * 1.944).toFixed(1) + " kn) · model " + truth.toFixed(1) + " m/s" : "Tracking: building a speed estimate";
+        }
+      } else m = "Ship has left the cable section";
+    } else if (active === "whale" && ev && ev.type === "whale") {
+      m = "Apex near " + ev.xw.toFixed(1) + " km · whale " + ev.d.toFixed(1) + " km from cable · moveout at 1.5 km/s";
+    } else if (active === "quake" && ev && ev.type === "quake") {
+      var rmin = Math.sqrt((ev.xe - L) * (ev.xe - L) + ev.yo * ev.yo), sp = rmin * (1 / ev.vs - 1 / ev.vp);
+      m = "S-P delay " + sp.toFixed(1) + " s, so distance about " + (sp * ev.vp * ev.vs / (ev.vp - ev.vs)).toFixed(0) + " km (vp 6.5, vs 3.7 km/s)";
+    } else {
+      m = "Onshore traffic 0 to 1 km · subsea section 1 to 12 km";
+    }
+    readEl.textContent = SCALES[scale].txt + "\n" + m;
+  }
+
+  function draw() { if (sctx) { drawScene(); drawWaterfall(); readout(); } }
 
   var lastFrame = 0;
   function loop(ts) {
     if (!running) return;
-    if (visible && !document.hidden) {
-      if (ts - lastFrame > 28) { // about 35 rows per second
-        lastFrame = ts;
-        step();
-        if (t - lastAuto > 8.5 && events.length === 0) autoNext();
-        draw();
-      }
+    if (visible && !document.hidden && ts - lastFrame > 28) {
+      lastFrame = ts; frame++;
+      step();
+      if (!events.length && t - lastAuto > (scale === "min" ? 140 : 4)) autoNext();
+      draw();
     }
     requestAnimationFrame(loop);
   }
 
+  function setScale(sc) {
+    if (sc === scale) return;
+    scale = sc; rowMark[0] = 1;
+    if (sc === "min") events = events.filter(function (e) { return e.type === "ship"; });
+  }
   function setActive(type) {
-    document.querySelectorAll("[data-event]").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-event") === type); });
-    var cap = document.getElementById("dasCaption"); if (cap) cap.textContent = captions[type] || captions.idle;
+    active = type;
+    var key = type === "crossing" ? "ship" : type;
+    document.querySelectorAll("[data-event]").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-event") === key); });
+    if (capEl) capEl.textContent = captions[type] || captions.idle;
   }
-  function trigger(type, manual) {
-    addEvent(type); setActive(type); lastAuto = t + (manual ? 6 : 0);
+  function trigger(type) {
+    var shipKind = null;
+    if (type === "ship") { shipKind = Math.random() < 0.6 ? "transit" : "crossing"; setScale("min"); events = events.filter(function (e) { return e.type !== "ship"; }); spawnShip(shipKind); }
+    else if (type === "whale") { setScale("sec"); spawnWhale(); }
+    else if (type === "quake") { setScale("sec"); spawnQuake(); }
+    setActive(shipKind === "crossing" ? "crossing" : type);
     cycleIdx = (cycle.indexOf(type) + 1) % cycle.length;
+    lastAuto = t;
   }
-  function autoNext() { trigger(cycle[cycleIdx], false); }
+  function autoNext() { trigger(cycle[cycleIdx]); cycleIdx = (cycleIdx + 1) % cycle.length; }
+
+  function setView(v) {
+    view = v;
+    document.querySelectorAll("[data-view]").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-view") === v); b.setAttribute("aria-pressed", b.getAttribute("data-view") === v ? "true" : "false"); });
+    repaint(); draw();
+  }
+
+  function warm(rows) { for (var r = 0; r < rows; r++) step(); }
+  function settle(rows) { warming = true; warm(rows); warming = false; }
 
   function staticSnapshot() {
-    // fill the buffer with all three signatures for users who prefer reduced motion
-    addEvent("quake"); events[0].t0 = 0.2;
-    for (var r = 0; r < R; r++) {
-      if (r === 40) { addEvent("whale"); events[events.length - 1].xw = 26; }
-      if (r === 95) { addEvent("ship"); var e = events[events.length - 1]; e.x0 = 6; e.v = 2.6; }
-      step();
-    }
-    setActive("idle");
-    var cap = document.getElementById("dasCaption");
-    if (cap) cap.textContent = "Static view of all three signatures: a tilted earthquake front, whale-call hyperbolas and a slanted ship track. " + captions.idle.split(".")[1] + ".";
+    scale = "min"; events = []; spawnShip("transit");
+    var e = events[0]; e.s = 2.2; e.vpar = e.base = 0.0058; e.y = 0.12; e.t0 = t - 60;
+    warm(R); view = "detect"; repaint(); setView("detect");
+    setActive("ship");
+    if (capEl) capEl.textContent = "Static view: a ship transit in the detection view, with the automatic track pick in cyan. " + captions.idle;
     draw();
   }
 
   window.DAS = {
     init: function (reduce) {
       scene = document.getElementById("dasScene"); wf = document.getElementById("dasWaterfall");
+      readEl = document.getElementById("dasRead"); capEl = document.getElementById("dasCaption");
       if (!scene || !wf || !scene.getContext) return;
+      reduceMotion = !!reduce;
       sctx = scene.getContext("2d"); wctx = wf.getContext("2d");
       off = document.createElement("canvas"); off.width = N; off.height = R; octx = off.getContext("2d");
       img = octx.createImageData(N, R);
-      for (var i = 3; i < img.data.length; i += 4) { img.data[i - 3] = 5; img.data[i - 2] = 12; img.data[i - 1] = 23; img.data[i] = 255; }
-      buildLut();
+      buildLuts(); buildCoupling();
+      for (var i = 0; i < N; i++) { mu[i] = Math.log(0.0022 * coup[i] * coup[i] * (bad[i] ? 5 : 1) + 1e-6); sd[i] = 0.5; eSm[i] = Math.exp(mu[i]); }
       size(scene); size(wf);
       window.addEventListener("resize", resize);
       document.querySelectorAll("[data-event]").forEach(function (b) {
         b.addEventListener("click", function () {
           var type = b.getAttribute("data-event");
-          if (reduce) { events = []; addEvent(type); for (var r = 0; r < R; r++) step(); setActive(type); draw(); }
-          else trigger(type, true);
+          trigger(type);
+          if (reduceMotion) { warm(R); repaint(); draw(); }
         });
       });
+      document.querySelectorAll("[data-view]").forEach(function (b) {
+        b.addEventListener("click", function () { setView(b.getAttribute("data-view")); });
+      });
+      settle(R + 120); // settle the background statistics and fill the screen
       if (reduce) { staticSnapshot(); return; }
-      // prefill a little background so the panel never looks empty
-      for (var r = 0; r < R; r++) step();
-      if ("IntersectionObserver" in window) {
-        new IntersectionObserver(function (es) { visible = es[0].isIntersecting; }).observe(scene);
-      }
-      running = true; lastAuto = t - 7; requestAnimationFrame(loop);
+      setActive("idle"); draw();
+      if ("IntersectionObserver" in window) new IntersectionObserver(function (es) { visible = es[0].isIntersecting; }).observe(scene);
+      running = true; lastAuto = t - 120; requestAnimationFrame(loop);
     }
   };
 })();

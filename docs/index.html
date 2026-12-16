@@ -18,7 +18,7 @@
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Person", "name": "Arvind Kumar Maurya", "url": "https://arvindmaurya-tyndall.github.io/", "image": "https://arvindmaurya-tyndall.github.io/figures/arvind-maurya.jpg", "alternateName": "Arvind Maurya", "jobTitle": "Postdoctoral Researcher in Photonics", "affiliation": {"@type": "Organization", "name": "Tyndall National Institute, University College Cork"}, "alumniOf": [{"@type": "CollegeOrUniversity", "name": "Indian Institute of Technology Bhubaneswar"}, {"@type": "CollegeOrUniversity", "name": "University of Lucknow"}], "knowsAbout": ["Distributed acoustic sensing", "Fibre-optic sensing", "Optical interferometry", "Vernier effect", "Optical hydrophones"], "sameAs": ["https://scholar.google.com/citations?user=H3co9I8AAAAJ", "https://orcid.org/0009-0002-5227-8963", "https://www.linkedin.com/in/arvind-kumar-maurya-3b2a21293/", "https://www.researchgate.net/profile/Arvind-Maurya-3", "https://www.tyndall.ie/people/arvind-maurya/"]}</script>
 <link rel="icon" href="data:,">
 <link rel="preload" href="assets/fonts/ibm-plex-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/css/site.css?v=9">
+<link rel="stylesheet" href="assets/css/site.css?v=10">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -71,10 +71,15 @@
       <canvas id="dasScene" class="das-scene" aria-hidden="true"></canvas>
       <div class="wf-wrap">
         <canvas id="dasWaterfall" class="das-wf" aria-hidden="true"></canvas>
-        <span class="ax ax-x">distance along cable →</span>
-        <span class="ax ax-y">time ↓</span>
       </div>
-      <figcaption id="dasCaption">Each column of the waterfall is a few metres of fibre. Trigger an event to see its signature.</figcaption>
+      <div class="das-foot">
+        <div class="views" role="group" aria-label="Waterfall view">
+          <button type="button" data-view="strain" aria-pressed="true" class="on">Strain</button>
+          <button type="button" data-view="detect" aria-pressed="false">Detection</button>
+        </div>
+        <p class="das-read" id="dasRead"></p>
+      </div>
+      <figcaption id="dasCaption">Each column is a 50 m section of fibre and each row a time step. Trigger an event to see its signature.</figcaption>
     </figure>
   </div>
 </header>
@@ -165,9 +170,9 @@
 
 <noscript><div class="noscript">This site needs JavaScript to display its records. Publications are listed on <a href="https://orcid.org/0009-0002-5227-8963">ORCID</a>.</div></noscript>
 
-<script src="assets/js/content.js?v=9"></script>
-<script src="assets/js/das.js?v=9"></script>
-<script src="assets/js/demos.js?v=9"></script>
-<script src="assets/js/app.js?v=9"></script>
+<script src="assets/js/content.js?v=10"></script>
+<script src="assets/js/das.js?v=10"></script>
+<script src="assets/js/demos.js?v=10"></script>
+<script src="assets/js/app.js?v=10"></script>
 </body>
 </html>
