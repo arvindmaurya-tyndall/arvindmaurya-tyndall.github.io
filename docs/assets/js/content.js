@@ -296,6 +296,14 @@ window.SITE_CONTENT = {
    "venue": "International Conference on Microwave, Optical, and Communication Engineering (ICMOCE 2023), Bhubaneswar, India",
    "details": "pp. 1–3",
    "doi": "10.1109/ICMOCE57812.2023.10166161"
+  },
+  {
+   "date": "2026",
+   "type": "Poster",
+   "title": "Computational Vernier enhanced Fabry–Perot wrist patch for ultra-sensitive pulse monitoring",
+   "authors": "A. K. Maurya, R. Jha",
+   "venue": "Frontiers in Optics + Laser Science 2026 (FiO, LS), Charlotte, North Carolina, USA",
+   "details": "JTu4A.38"
   }
  ],
  "presentations": [
@@ -340,6 +348,13 @@ window.SITE_CONTENT = {
    "title": "Photonic crystal fiber interferometer for flow sensing and measurement",
    "authors": "A. K. Maurya, V. Arumuru, R. Jha",
    "venue": "27th National and 5th International ISHMT-ASTFE Heat and Mass Transfer Conference, IIT Patna, India"
+  },
+  {
+   "date": "2026",
+   "type": "Poster",
+   "title": "Defect-engineered single-photon emitters in 2D materials for integrated photonic structures",
+   "authors": "A. K. Maurya, A. K. Singh, R. Jha",
+   "venue": "PRAGYA 2026, INST Mohali, Chandigarh, India"
   }
  ],
  "patents": [
