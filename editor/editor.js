@@ -7,7 +7,7 @@
   var HELP = {
     site: "Name, role and the short introduction at the top of the page. The photo path is relative to the site folder, for example figures/arvind.jpg.",
     das: "Text for the distributed acoustic sensing section.",
-    research: "Research areas. demo can be vernier, minnaert, profile, pulse, vortex, traffic, or several separated by commas, or empty. Only add figures you have the right to reuse, and fill in the credit line.",
+    research: "Research areas. demo can be vernier, acoustic, minnaert, profile, pulse, vortex, traffic, or several separated by commas, or empty. Only add figures you have the right to reuse, and fill in the credit line.",
     journals: "Dates use YYYY-MM or YYYY. The list is sorted by date automatically, so new entries can go anywhere. Use † after a name for equal contribution.",
     proceedings: "Dates use YYYY-MM or YYYY. Leave doi empty if there is none.",
     presentations: "type is shown as a tag, for example Oral or Poster.",

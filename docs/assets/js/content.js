@@ -102,7 +102,7 @@ window.SITE_CONTENT = {
     "Bubble acoustics",
     "Boiling"
    ],
-   "demo": "minnaert",
+   "demo": "acoustic,minnaert",
    "figures": [
     {
      "src": "figures/aep-principle.jpg",

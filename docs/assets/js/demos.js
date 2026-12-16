@@ -80,6 +80,138 @@
     });
   };
 
+  /* Acoustic-to-optical conversion in the metal-diaphragm cavity hydrophone (after Fig. 1 of Maurya et al., APL Eng. Phys. 2026):
+     pressure wave -> diaphragm deflection -> cavity length change -> spectrum shift -> tracked wavelength -> FFT */
+  Demos.acoustic = function (box, reduce) {
+    box.classList.add("tall", "xxtall");
+    var st = setup(box, "Acoustic pressure deflects a metal diaphragm, changing the length of a fibre cavity; the reflected spectrum shifts, a tracked peak wavelength follows the sound, and its FFT returns the acoustic frequency");
+    var F = 2000, Pk = 1.0, L0 = 40, vo = readout(st), dirty = true;
+    slider(st, "Acoustic frequency", 200, 16000, 50, F, function (v) { return v >= 1000 ? (v / 1000).toFixed(2) + " kHz" : v.toFixed(0) + " Hz"; }, function (v) { F = v; dirty = true; });
+    slider(st, "Pressure amplitude", 0.1, 2, 0.05, Pk, function (v) { return v.toFixed(2) + " kPa"; }, function (v) { Pk = v; dirty = true; });
+    slider(st, "Cavity length", 18, 80, 1, L0, function (v) { return v.toFixed(0) + " µm"; }, function (v) { L0 = v; dirty = true; });
+    note(box, "Illustration after Fig. 1 of Maurya et al., APL Eng. Phys. 1, 016101 (2026). Sound in the liquid presses on a metal diaphragm and excites its fundamental mode. The diaphragm and the cleaved fibre tip form an air cavity of length L, and the two reflections interfere, I = Iin² + Ir² + 2·Iin·Ir·cos(4πL/λ). When L changes the fringes shift. One fringe peak is tracked in real time, so the tracked wavelength follows the acoustic waveform and its FFT gives the frequency. The fringe spacing is FSR = λ²/2nL, and sensitivity grows with FSR (about 179 pm/kPa per nm of FSR in the paper), so cavity length sets the sensitivity. Motion is slowed and the diaphragm bow is exaggerated for display.");
+    var VIS = 0.9, lastT = 0, tv = 0, fftDb = null, fftF = 0, NB = 0, FMAX = 20000;
+    function fsr() { return 1550 * 1550 / (2 * L0 * 1000); }       // nm, n = 1 (air cavity)
+    function sens() { return 0.179 * fsr(); }                       // nm per kPa
+    function mOrd() { return Math.round(2 * L0 * 1000 / 1536); }
+    function peak(dL) { return 2 * (L0 * 1000 + dL) / mOrd(); }      // tracked fringe peak, nm
+    function dLof(p) { return -sens() * p * (L0 * 1000) / peak(0); } // nm; positive pressure pushes the diaphragm in, cavity shortens
+    function hash(i) { var x = Math.sin(i * 12.9898) * 43758.5453; return (x - Math.floor(x)) * 2 - 1; }
+    function computeFFT() {
+      var fs = 48000, N = 2048, A = sens() * Pk, re, im, k, n, x = new Float64Array(N);
+      for (n = 0; n < N; n++) x[n] = A * Math.sin(2 * Math.PI * F * n / fs) + 0.004 * A * hash(n + 7) + 0.0006 * hash(n * 3 + 1);
+      var m = 0; for (n = 0; n < N; n++) m += x[n]; m /= N;
+      NB = Math.floor(FMAX / (fs / N)); fftDb = new Float32Array(NB); var mx = 1e-12;
+      for (k = 1; k < NB; k++) { re = 0; im = 0; var w = 2 * Math.PI * k / N; for (n = 0; n < N; n++) { var h = 0.5 - 0.5 * Math.cos(2 * Math.PI * n / (N - 1)), v = (x[n] - m) * h; re += v * Math.cos(w * n); im -= v * Math.sin(w * n); } fftDb[k] = Math.hypot(re, im); if (fftDb[k] > mx) { mx = fftDb[k]; fftF = k * fs / N; } }
+      for (k = 1; k < NB; k++) fftDb[k] = Math.max(-70, 20 * Math.log10(fftDb[k] / mx + 1e-9));
+      // refine the peak with a parabola through the three highest bins
+      var kp = Math.round(fftF / (fs / N)); if (kp > 1 && kp < NB - 1) { var a = fftDb[kp - 1], b = fftDb[kp], c = fftDb[kp + 1], d = 0.5 * (a - c) / (a - 2 * b + c || 1); fftF = (kp + d) * fs / N; }
+    }
+    animate(st, reduce, function (time) {
+      var dt = reduce ? 0 : Math.min(0.05, Math.max(0, time - lastT)); lastT = time; tv += dt; if (reduce) tv = 0.28 / VIS;
+      if (dirty) { computeFFT(); dirty = false; }
+      var g = st.g, s = st.s, W = st.W, H = st.H, narrow = W / s < 520;
+      g.fillStyle = "#050c17"; g.fillRect(0, 0, W, H); mono(g, s, 9.5);
+      var ph = 2 * Math.PI * VIS * tv, pNow = Pk * Math.sin(ph), dL = dLof(pNow), lam0 = peak(0), lam = peak(dL), dlam = lam - lam0;
+      var badge = function (n, x, y, label) { g.fillStyle = AMBER; g.beginPath(); g.arc(x, y, 6.5 * s, 0, 7); g.fill(); g.fillStyle = "#050c17"; g.textAlign = "center"; g.fillText(String(n), x, y + 3.3 * s); g.textAlign = "left"; if (label) { g.fillStyle = TXT; g.fillText(label, x + 10 * s, y + 3.3 * s); } };
+      // ---------- top: water, diaphragm, cavity, sensing head, circulator ----------
+      var tY0 = 22 * s, tY1 = narrow ? H * 0.42 : H * 0.5, cy = (tY0 + tY1) / 2 + 4 * s, hh = (tY1 - tY0) * 0.42;
+      var xd = W * (narrow ? 0.5 : 0.4), wx0 = 8 * s;
+      g.fillStyle = "rgba(40,110,170,.16)"; g.fillRect(wx0, tY0, xd - wx0, tY1 - tY0);
+      // acoustic wave: pressure fronts travelling towards the diaphragm (display wavelength), and the pressure waveform
+      var lamD = (xd - wx0) / (1.4 + F / 2500), kx = 2 * Math.PI / lamD;
+      for (var xx = wx0; xx < xd - 2 * s; xx += 3 * s) {
+        var pr = Math.sin(ph - kx * (xd - xx)), a2 = 0.12 + 0.5 * Math.max(0, pr);
+        g.fillStyle = "rgba(240,90,70," + a2.toFixed(2) + ")";
+        for (var yy = tY0 + 4 * s; yy < tY1 - 2 * s; yy += 5 * s) g.fillRect(xx, yy, 1.6 * s, 1.6 * s);
+      }
+      g.strokeStyle = "#6aa8ff"; g.lineWidth = 1.6 * s; g.beginPath();
+      for (xx = wx0; xx <= xd - 3 * s; xx += 2 * s) { var yv = cy - Math.sin(ph - kx * (xd - xx)) * hh * 0.55; xx === wx0 ? g.moveTo(xx, yv) : g.lineTo(xx, yv); }
+      g.stroke();
+      badge(1, wx0 + 10 * s, tY0 - 10 * s, narrow ? "sound" : "acoustic pressure");
+      // diaphragm: clamped plate, fundamental mode w(r) = w0 (1 - r²/a²)², bow exaggerated
+      var bow = Math.max(-11 * s, Math.min(11 * s, pNow / (Pk || 1) * 9 * s * Math.min(1, Pk + 0.25))); // inward (towards the fibre) for positive pressure
+      var plate = function (off) { g.beginPath(); for (var j = 0; j <= 30; j++) { var r = -1 + 2 * j / 30, yy2 = cy + r * hh, xb = xd + off + bow * Math.pow(1 - r * r, 2); j ? g.lineTo(xb, yy2) : g.moveTo(xb, yy2); } };
+      g.lineWidth = 4 * s; var mg = g.createLinearGradient(0, cy - hh, 0, cy + hh); mg.addColorStop(0, "#7d8794"); mg.addColorStop(0.5, "#eef2f6"); mg.addColorStop(1, "#6f7985"); g.strokeStyle = mg; plate(0); g.stroke();
+      var hot = Math.abs(pNow) / 2; g.lineWidth = 2 * s; g.strokeStyle = "rgba(242,120,60," + (0.2 + 0.8 * hot).toFixed(2) + ")"; g.beginPath();
+      for (var j2 = 10; j2 <= 20; j2++) { var r2 = -1 + 2 * j2 / 30, xb2 = xd + bow * Math.pow(1 - r2 * r2, 2); j2 === 10 ? g.moveTo(xb2, cy + r2 * hh) : g.lineTo(xb2, cy + r2 * hh); } g.stroke();
+      g.fillStyle = "#9aa6b4"; g.fillRect(xd - 3 * s, cy - hh - 6 * s, 9 * s, 6 * s); g.fillRect(xd - 3 * s, cy + hh, 9 * s, 6 * s);
+      badge(2, xd - 2 * s, tY0 - 10 * s, narrow ? "" : "diaphragm");
+      // cavity and fibre tip
+      var gap = 26 * s, xt = xd + gap, fw = 9 * s;
+      g.fillStyle = "rgba(230,237,246,.05)"; g.fillRect(xd + 3 * s, cy - hh * 0.55, gap - 3 * s, hh * 1.1);
+      g.fillStyle = "#c9d1db"; g.fillRect(xt, cy - fw, (narrow ? 16 : 26) * s, 2 * fw);
+      g.fillStyle = "#3b4654"; var xh = xt + (narrow ? 16 : 26) * s; g.fillRect(xh, cy - fw * 1.6, (narrow ? 14 : 22) * s, 3.2 * fw);
+      for (var q = 0; q < 5; q++) { g.fillStyle = "rgba(230,237,246,.25)"; g.fillRect(xh + (2 + q * (narrow ? 2.4 : 4)) * s, cy - fw * 1.6, 1 * s, 3.2 * fw); }
+      var xc0 = xh + (narrow ? 14 : 22) * s;
+      // two reflected beams in the cavity: fibre tip (Fresnel, ~4%) and diaphragm
+      g.strokeStyle = "rgba(255,210,120,.9)"; g.lineWidth = 1.3 * s;
+      var dia = xd + 2 * s + bow * 0.98;
+      g.beginPath(); g.moveTo(xt, cy - 3 * s); g.lineTo(dia, cy - 3 * s); g.stroke();
+      g.beginPath(); g.moveTo(dia, cy + 3 * s); g.lineTo(xt, cy + 3 * s); g.stroke();
+      g.fillStyle = "rgba(255,210,120,.9)"; g.beginPath(); g.moveTo(xt - 1 * s, cy + 3 * s); g.lineTo(xt - 5 * s, cy + 0.8 * s); g.lineTo(xt - 5 * s, cy + 5.2 * s); g.fill();
+      g.textAlign = "center"; g.fillStyle = TXT; g.fillText("L", (xd + xt) / 2, cy + hh * 0.55 + 11 * s); g.textAlign = "left";
+      badge(3, (xd + xt) / 2 + 4 * s, tY1 + 12 * s, (dL >= 0 ? "+" : "−") + Math.abs(dL).toFixed(0) + " nm");
+      // fibre to circulator, source and spectrometer, with light pulses
+      var xcir = narrow ? W - 22 * s : W * 0.74, ycir = cy;
+      g.strokeStyle = "#e8d468"; g.lineWidth = 2.2 * s; g.beginPath(); g.moveTo(xc0, cy); g.lineTo(xcir - 8 * s, cy); g.stroke();
+      g.strokeStyle = "rgba(230,237,246,.7)"; g.lineWidth = 1.2 * s; g.beginPath(); g.arc(xcir, ycir, 8 * s, 0, 7); g.stroke();
+      g.beginPath(); g.arc(xcir, ycir, 4 * s, -2.4, 1.6); g.stroke();
+      var ySrc = tY0 + 2 * s, ySpc = tY1 - 2 * s, xbx = narrow ? xcir : W * 0.86;
+      g.strokeStyle = "#e8d468"; g.lineWidth = 2.2 * s;
+      g.beginPath(); g.moveTo(xcir + 6 * s, ycir - 6 * s); g.quadraticCurveTo(xbx, ycir - 6 * s, xbx, ySrc + 14 * s); g.stroke();
+      g.beginPath(); g.moveTo(xcir + 6 * s, ycir + 6 * s); g.quadraticCurveTo(xbx, ycir + 6 * s, xbx, ySpc - 14 * s); g.stroke();
+      var pulse = function (x0, y0, x1, y1, u) { g.fillStyle = "rgba(255,90,60,.95)"; g.beginPath(); g.arc(x0 + (x1 - x0) * u, y0 + (y1 - y0) * u, 2.2 * s, 0, 7); g.fill(); };
+      for (var pp = 0; pp < 3; pp++) { var u = ((tv * 0.6 + pp / 3) % 1); pulse(xcir - 8 * s, cy - 2.5 * s, xc0, cy - 2.5 * s, u); pulse(xc0, cy + 2.5 * s, xcir - 8 * s, cy + 2.5 * s, u); }
+      if (!narrow) {
+        g.fillStyle = "#1b2a3d"; g.fillRect(xbx - 50 * s, ySrc, 100 * s, 14 * s); g.fillRect(xbx - 50 * s, ySpc - 14 * s, 100 * s, 14 * s);
+        g.fillStyle = TXT; g.textAlign = "center"; g.fillText("broadband source", xbx, ySrc + 10 * s); g.fillText("spectrometer", xbx, ySpc - 4 * s);
+        g.fillText("port 1", xcir + 26 * s, ycir - 14 * s); g.fillText("port 3", xcir + 26 * s, ycir + 20 * s); g.fillText("port 2", (xc0 + xcir) / 2, cy - 8 * s); g.textAlign = "left";
+      }
+      // ---------- bottom panels ----------
+      var bY0 = tY1 + 34 * s, x0 = 8 * s, x3 = W - 8 * s, gp = 14 * s, pS, pT, pF, rS, rB;
+      if (narrow) { var mid = bY0 + (H - 14 * s - bY0) * 0.48; rS = [bY0, mid - 14 * s]; rB = [mid + 26 * s, H - 14 * s]; pS = [x0, x3]; pT = [x0, (x0 + x3) / 2 - gp / 2]; pF = [(x0 + x3) / 2 + gp / 2, x3]; }
+      else { rS = rB = [bY0, H - 16 * s]; var w3 = (x3 - x0 - 2 * gp) / 3; pS = [x0, x0 + w3]; pT = [x0 + w3 + gp, x0 + 2 * w3 + gp]; pF = [x0 + 2 * w3 + 2 * gp, x3]; }
+      g.strokeStyle = GRID; g.lineWidth = 1 * s; g.strokeRect(pS[0], rS[0], pS[1] - pS[0], rS[1] - rS[0]); g.strokeRect(pT[0], rB[0], pT[1] - pT[0], rB[1] - rB[0]); g.strokeRect(pF[0], rB[0], pF[1] - pF[0], rB[1] - rB[0]);
+      // (4) output spectrum: rest (dashed) and live, tracked peak
+      var l0 = 1500, l1 = 1600, SX = function (l) { return pS[0] + (pS[1] - pS[0]) * (l - l0) / (l1 - l0); };
+      var spec = function (Lnm, l) { var env = Math.exp(-Math.pow((l - 1550) / 55, 2)); return env * (0.5 + 0.42 * Math.cos(4 * Math.PI * Lnm / l)); };
+      var sy = function (v) { return rS[1] - 4 * s - v * (rS[1] - rS[0] - 16 * s); };
+      [[L0 * 1000, "rgba(140,220,120,.7)", true], [L0 * 1000 + dL, "#5a8cff", false]].forEach(function (cv) {
+        g.strokeStyle = cv[1]; g.lineWidth = 1.4 * s; if (cv[2]) g.setLineDash([3 * s, 3 * s]); g.beginPath();
+        for (var l = l0; l <= l1; l += 0.25) { var yv2 = sy(spec(cv[0], l)); l === l0 ? g.moveTo(SX(l), yv2) : g.lineTo(SX(l), yv2); }
+        g.stroke(); g.setLineDash([]);
+      });
+      var yk = sy(spec(L0 * 1000 + dL, lam));
+      g.strokeStyle = AMBER; g.setLineDash([2 * s, 2 * s]); g.beginPath(); g.moveTo(SX(lam), yk); g.lineTo(SX(lam), rS[1]); g.stroke(); g.setLineDash([]);
+      g.fillStyle = AMBER; g.beginPath(); g.arc(SX(lam), yk, 2.8 * s, 0, 7); g.fill();
+      badge(4, pS[0] + 7 * s, rS[0] - 11 * s, "spectrum · FSR " + fsr().toFixed(1) + " nm");
+      g.fillStyle = "rgba(230,237,246,.5)"; g.fillText("1500", pS[0] + 2 * s, rS[1] + 11 * s); g.textAlign = "right"; g.fillText("1600 nm", pS[1], rS[1] + 11 * s); g.textAlign = "left";
+      // (5) tracked wavelength vs true time; playback slowed
+      var nCyc = 3, Tw = nCyc / F, phT = ph / (2 * Math.PI * F); // current true time within the waveform
+      var A = sens() * Pk, ty = (rB[0] + rB[1]) / 2, tsy = (rB[1] - rB[0]) / 2 - 8 * s, ymax = Math.max(1, A * 1.15);
+      g.strokeStyle = GRID; g.beginPath(); g.moveTo(pT[0], ty); g.lineTo(pT[1], ty); g.stroke();
+      g.strokeStyle = CYAN; g.lineWidth = 1.4 * s; g.beginPath();
+      for (var i = 0; i <= 160; i++) { var tt = phT - Tw + Tw * i / 160, v = -A * Math.sin(2 * Math.PI * F * tt) + 0.01 * A * hash(Math.round(tt * 48000)); var px = pT[0] + (pT[1] - pT[0]) * i / 160, py = ty - v / ymax * tsy; i ? g.lineTo(px, py) : g.moveTo(px, py); }
+      g.stroke(); g.fillStyle = AMBER; g.beginPath(); g.arc(pT[1], ty - dlam / ymax * tsy, 2.8 * s, 0, 7); g.fill();
+      badge(5, pT[0] + 7 * s, rB[0] - 11 * s, narrow ? "δλ(t)" : "tracked δλ(t)");
+      g.fillStyle = "rgba(230,237,246,.5)"; g.fillText("±" + (A >= 10 ? A.toFixed(0) : A.toFixed(1)) + " nm", pT[0] + 3 * s, rB[0] + 11 * s);
+      g.textAlign = "right"; g.fillText((Tw * 1000).toFixed(Tw < 0.002 ? 2 : 1) + " ms", pT[1], rB[1] + 11 * s); g.textAlign = "left";
+      // (6) FFT of the tracked signal
+      if (fftDb) {
+        var FX = function (f) { return pF[0] + (pF[1] - pF[0]) * f / FMAX; }, fy = function (d) { return rB[1] - 3 * s - (d + 70) / 70 * (rB[1] - rB[0] - 16 * s); };
+        g.strokeStyle = "#e6edf6"; g.lineWidth = 1.1 * s; g.beginPath();
+        for (var k2 = 1; k2 < NB; k2++) { var fx = FX(k2 * 48000 / 2048), fyv = fy(fftDb[k2]); k2 === 1 ? g.moveTo(fx, fyv) : g.lineTo(fx, fyv); }
+        g.stroke();
+        g.fillStyle = AMBER; g.textAlign = FX(fftF) > (pF[0] + pF[1]) / 2 ? "right" : "left"; g.fillText((fftF / 1000).toFixed(2) + " kHz", FX(fftF) + (g.textAlign === "left" ? 4 : -4) * s, rB[0] + 22 * s); g.textAlign = "left";
+        g.fillStyle = "rgba(230,237,246,.5)"; g.fillText("0", pF[0] + 2 * s, rB[1] + 11 * s); g.textAlign = "right"; g.fillText("20 kHz", pF[1], rB[1] + 11 * s); g.textAlign = "left";
+      }
+      badge(6, pF[0] + 7 * s, rB[0] - 11 * s, "FFT");
+      if (!narrow) { g.fillStyle = "rgba(230,237,246,.5)"; g.textAlign = "right"; g.fillText("slowed ×" + Math.round(F / VIS).toLocaleString("en-GB") + " · bow exaggerated", W - 8 * s, 12 * s); g.textAlign = "left"; }
+      vo.textContent = "p " + (pNow >= 0 ? "+" : "−") + Math.abs(pNow).toFixed(2) + " kPa · δL " + (dL >= 0 ? "+" : "−") + Math.abs(dL).toFixed(0) + " nm · δλ " + (dlam >= 0 ? "+" : "−") + Math.abs(dlam).toFixed(2) + " nm · " + (sens()).toFixed(1) + " nm/kPa · FFT " + (fftF / 1000).toFixed(2) + " kHz";
+    });
+  };
+
   /* Minnaert resonance of a gas bubble in water */
   Demos.minnaert = function (box, reduce) {
     var st = setup(box, "A pulsating bubble and its Minnaert resonance frequency");

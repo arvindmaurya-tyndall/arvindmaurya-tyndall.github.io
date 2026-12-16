@@ -31,7 +31,7 @@ If the editor shows "Could not load content.js", use "Open content.js" and pick 
 Notes:
 - Records (journals, proceedings, patents, presentations) are sorted by `date` automatically. Use `YYYY-MM` or `YYYY`.
 - A † after a name marks equal contribution. "A. K. Maurya" is shown in bold automatically.
-- `demo` in a research area can be `vernier`, `minnaert`, `profile`, `pulse`, `vortex`, `traffic`, several of these separated by commas (for example `vortex,traffic`), or left empty.
+- `demo` in a research area can be `vernier`, `acoustic`, `minnaert`, `profile`, `pulse`, `vortex`, `traffic`, several of these separated by commas (for example `vortex,traffic`), or left empty.
 - Links must start with `https://`. Other links are ignored by the site on purpose.
 - You can also edit `content.js` directly in any text editor; it is plain JSON after `window.SITE_CONTENT =`.
 
