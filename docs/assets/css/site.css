@@ -120,6 +120,7 @@ h2{font-size:clamp(26px,3vw,34px);margin:0;font-weight:600;letter-spacing:-.01em
 .demo.tall canvas{height:300px}
 .demo.xtall canvas{height:360px}
 .demo.xxtall canvas{height:420px}
+.demo.xxxtall canvas{height:640px}
 .demo .cap{font-size:12.5px;color:var(--mute-d);margin:10px 0 0}
 .figs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .figs.solo{grid-template-columns:1fr 1fr}
@@ -208,5 +209,17 @@ h2{font-size:clamp(26px,3vw,34px);margin:0;font-weight:600;letter-spacing:-.01em
   .demo.tall canvas{height:340px}
   .demo.xtall canvas{height:320px}
   .demo.xxtall canvas{height:540px}
+  .demo.xxxtall canvas{height:720px}
 }
 .tl .th{margin:4px 0 0;font-size:14px;color:var(--ink2);font-style:italic}
+
+/* collaborations */
+.collabs{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.collab{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:18px 20px}
+.collab h3{margin:0 0 2px;font-size:16.5px;font-weight:600;line-height:1.35}
+.collab h3 a{color:var(--ink)}.collab h3 a:hover{color:var(--blue)}
+.collab .pl{margin:0 0 10px;font-size:13.5px;color:var(--mute)}
+.collab .people{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.collab .people li{font-size:15px}
+.collab .pn{display:block;font-size:12.5px;color:var(--mute);line-height:1.4}
+.collab .works{margin:12px 0 0;padding-top:10px;border-top:1px solid var(--line);font-size:12.5px;color:var(--mute)}

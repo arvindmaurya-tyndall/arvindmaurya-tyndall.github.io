@@ -297,71 +297,310 @@
     });
   };
 
-  /* Non-contact surface profiling */
+  /* Fibre-tip Fabry-Perot surface imaging, following Maurya, Bartarya and Jha, J. Phys. D 58, 325102 (2025):
+     cleaved SMF-28 tip held 500 µm above the sample, 256-pixel spectrum at 175 pm, spline interpolation,
+     FSR from consecutive dips, L = λiλi+1 / (2n·FSR), z = L0 − L, raster scan builds the X, Y, Z matrix */
   Demos.profile = function (box, reduce) {
-    var st = setup(box, "A fibre probe scanning over a stepped surface while a height profile is drawn");
-    var speed = 1;
-    slider(st, "Scan speed", 0.3, 2.5, 0.1, speed, function (v) { return v.toFixed(1) + "×"; }, function (v) { speed = v; });
-    note(box, "Light reflected from the surface interferes with a reference inside the probe. Height changes shift the fringes, which are converted to a profile without touching the sample.");
-    function surf(u) {
-      var h = 0.15 * Math.sin(u * 40) * 0.15;
-      if (u > 0.18 && u < 0.32) h += 0.5; if (u > 0.42 && u < 0.5) h -= 0.35;
-      if (u > 0.6 && u < 0.85) h += 0.25 + 0.2 * Math.sin((u - 0.6) * 60);
-      return h;
+    box.classList.add("tall", "xxxtall");
+    var st = setup(box, "A fibre tip held 500 micrometres above a calibration grid; the stage raster-scans the grid, each spectrum gives a free spectral range and a cavity length, and the heights fill a two-dimensional map and a line profile");
+    var N = 64, SPAN = 500, L0 = 500, PITCH = 130, DUTY = 0.42, STEP = 7.5, RAMP = 10, NREF = 1;
+    var rate = 256, ro = readout(st);
+    slider(st, "Scan speed", 32, 1024, 1, rate, function (v) { return v + " px/s"; }, function (v) { rate = v; });
+    note(box, "Imaging model based on Maurya, Bartarya and Jha, J. Phys. D 58, 325102 (2025). The cleaved SMF-28 end face (about 3.5% reflection) and the sample surface form a low-finesse Fabry-Perot cavity. The tip stays 500 µm above the sample, where the effective spot is about 6.8 µm, and the 3-axis stage moves the sample in a raster pattern. At every point the 256-pixel spectrum (175 pm spacing) is spline-interpolated, consecutive dips λi and λi+1 give FSR = λiλi+1 / 2nL, and the cavity length L is averaged over all dip pairs. Height is z = 500 µm − L, so each point lands in the X, Y, Z matrix behind the 2D map. The sample is a 500 × 500 µm SiO2 calibration grid. The paper measured Ra = 3.30 µm on its centre line against the nominal 3.35 µm, with 0.2 µm depth resolution. Spectra, noise and the grid shape here are simulated.");
+
+    function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+    function hTrue(x, y) {
+      var u = ((x % PITCH) + PITCH) % PITCH;
+      var z = 1.5 + STEP * clamp(Math.min(u / RAMP, (PITCH * DUTY + RAMP - u) / RAMP), 0, 1);
+      return z + 0.12 * Math.sin(0.11 * y + 0.05 * x) + 0.08 * Math.sin(0.37 * x - 0.07 * y);
     }
-    var pos = 0, lastT = 0;
-    animate(st, reduce, function (time) {
-      var dt = Math.min(0.05, time - lastT); lastT = time;
-      pos = reduce ? 0.92 : (pos + dt * 0.09 * speed) % 1;
-      var g = st.g, s = st.s, W = st.W, H = st.H;
-      axes(st, "position →", "height");
-      var base = H * 0.78, sc = H * 0.22, tr = H * 0.34;
-      g.fillStyle = "#1c3047"; g.beginPath(); g.moveTo(0, H);
-      for (var x = 0; x <= W; x += 2) g.lineTo(x, base - surf(x / W) * sc);
-      g.lineTo(W, H); g.closePath(); g.fill();
-      g.strokeStyle = AMBER; g.lineWidth = 2 * s; g.beginPath();
-      for (var x2 = 0; x2 <= pos * W; x2 += 2) {
-        var y = tr - surf(x2 / W) * sc * 0.9 + (Math.random() - 0.5) * 1.2 * s;
-        x2 ? g.lineTo(x2, y) : g.moveTo(x2, y);
+    var NP = 256, lam = new Float64Array(NP), env = new Float64Array(NP);
+    for (var i = 0; i < NP; i++) { lam[i] = 1525 + 0.175 * i; env[i] = Math.exp(-Math.pow((lam[i] - 1547.5) / 22, 2)); }
+    var raw = new Float64Array(NP), SUB = 8, I0 = 18, I1 = 238, sp = [], dips = [], lastL = L0, lastZ = 0;
+    function measure(z) {
+      var L = (L0 - z) * 1000; // nm
+      for (var k = 0; k < NP; k++) raw[k] = env[k] * (1 + 0.6 * Math.cos(4 * Math.PI * NREF * L / lam[k])) + 0.004 * gauss();
+      // source-normalised, Catmull-Rom spline between pixels
+      sp = [];
+      for (var j = I0; j < I1; j++) {
+        var p0 = raw[j - 1] / env[j - 1], p1 = raw[j] / env[j], p2 = raw[j + 1] / env[j + 1], p3 = raw[j + 2] / env[j + 2];
+        for (var q = 0; q < SUB; q++) {
+          var t = q / SUB, t2 = t * t, t3 = t2 * t;
+          sp.push([lam[j] + 0.175 * t, 0.5 * (2 * p1 + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (-p0 + 3 * p1 - 3 * p2 + p3) * t3)]);
+        }
       }
+      dips = [];
+      for (var m = 2; m < sp.length - 2; m++) {
+        if (sp[m][1] < sp[m - 1][1] && sp[m][1] <= sp[m + 1][1] && sp[m][1] < 0.75) {
+          var a = sp[m - 1][1], b = sp[m][1], c = sp[m + 1][1], den = a - 2 * b + c, off = den ? 0.5 * (a - c) / den : 0;
+          if (!dips.length || sp[m][0] - dips[dips.length - 1] > 1) dips.push(sp[m][0] + off * 0.175 / SUB);
+        }
+      }
+      var sum = 0, cnt = 0;
+      for (var d = 0; d + 1 < dips.length; d++) { var fsr = dips[d + 1] - dips[d]; sum += dips[d] * dips[d + 1] / (2 * NREF * fsr); cnt++; }
+      lastL = cnt ? sum / cnt / 1000 : L0; lastZ = L0 - lastL; lastPairs = cnt;
+      return lastZ;
+    }
+    var lastPairs = 0, map = new Float32Array(N * N), done = 0, acc = 0, hold = 0, lastT = 0;
+    function reset() { for (var k = 0; k < N * N; k++) map[k] = NaN; done = 0; }
+    reset();
+    function pxy(k) { return { ix: k % N, iy: Math.floor(k / N), x: (k % N + 0.5) * SPAN / N, y: (Math.floor(k / N) + 0.5) * SPAN / N }; }
+    if (reduce) { for (var k0 = 0; k0 < N * N; k0++) { var P0 = pxy(k0); map[k0] = measure(hTrue(P0.x, P0.y)); } done = N * N; var Pm = pxy((N / 2) * N + 20); measure(hTrue(Pm.x, Pm.y)); }
+
+    var STOPS = [[11, 26, 46], [31, 111, 181], [79, 209, 224], [242, 160, 61], [255, 241, 214]];
+    function cmap(t) {
+      t = clamp(t, 0, 1) * (STOPS.length - 1); var i0 = Math.min(STOPS.length - 2, Math.floor(t)), f = t - i0, a = STOPS[i0], b = STOPS[i0 + 1];
+      return "rgb(" + Math.round(a[0] + (b[0] - a[0]) * f) + "," + Math.round(a[1] + (b[1] - a[1]) * f) + "," + Math.round(a[2] + (b[2] - a[2]) * f) + ")";
+    }
+    function frameBox(g, s, x, y, w, h, title) {
+      g.strokeStyle = GRID; g.lineWidth = 1; g.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+      g.fillStyle = TXT; mono(g, s, 10.5); g.fillText(title, x + 8 * s, y + 15 * s);
+    }
+
+    animate(st, reduce, function (time) {
+      var dt = Math.min(0.05, Math.max(0, time - lastT)); lastT = time;
+      if (!reduce) {
+        if (done >= N * N) { hold += dt; if (hold > 2.5) { hold = 0; reset(); } }
+        else { acc += dt * rate; while (acc >= 1 && done < N * N) { var P = pxy(done); map[done] = measure(hTrue(P.x, P.y)); done++; acc -= 1; } }
+      }
+      var cur = pxy(Math.min(done, N * N) - 1 < 0 ? 0 : Math.min(done, N * N) - 1);
+      if (reduce) cur = pxy((N / 2) * N + 20);
+      var g = st.g, s = st.s, W = st.W, H = st.H, wide = W / s >= 600;
+      g.fillStyle = "#050c17"; g.fillRect(0, 0, W, H);
+      var gap = 8 * s, A, B, Cm, D;
+      if (wide) {
+        var lw = W * 0.5 - gap / 2;
+        A = [0, 0, lw, H * 0.5 - gap / 2]; B = [0, H * 0.5 + gap / 2, lw, H * 0.5 - gap / 2];
+        Cm = [lw + gap, 0, W - lw - gap, H * 0.66 - gap / 2]; D = [lw + gap, H * 0.66 + gap / 2, W - lw - gap, H * 0.34 - gap / 2];
+      } else {
+        A = [0, 0, W, H * 0.22]; B = [0, H * 0.22 + gap, W, H * 0.22]; Cm = [0, H * 0.44 + 2 * gap, W, H * 0.39]; D = [0, H * 0.83 + 3 * gap, W, H * 0.17 - 3 * gap];
+      }
+
+      /* panel A: side view, probe fixed, sample moves under it */
+      frameBox(g, s, A[0], A[1], A[2], A[3], "side view · tip fixed, stage scans");
+      var ax = A[0], ay = A[1], aw = A[2], ah = A[3], cx = ax + aw * 0.5, tipY = ay + ah * 0.42, baseY = ay + ah * 0.8, kz = ah * 0.16 / 9, win = 300;
+      g.fillStyle = "#1a2c44"; g.fillRect(ax + 10 * s, baseY + 4 * s, aw - 20 * s, ah * 0.1);
+      g.fillStyle = TXT; mono(g, s, 9.5); g.fillText("XYZ stage", ax + 16 * s, baseY + 4 * s + ah * 0.1 - 3 * s);
+      var dir = (cur.iy % 2 === 0 || true) ? -1 : 1;
+      g.strokeStyle = AMBER; g.lineWidth = 1.5 * s; g.beginPath(); var arX = ax + aw - 30 * s, arY = baseY + 4 * s + ah * 0.05;
+      g.moveTo(arX + 14 * s, arY); g.lineTo(arX - 14 * s, arY); g.lineTo(arX - 8 * s, arY - 4 * s); g.moveTo(arX - 14 * s, arY); g.lineTo(arX - 8 * s, arY + 4 * s); g.stroke();
+      g.fillStyle = "#30465f"; g.beginPath(); g.moveTo(ax + 10 * s, baseY + 4 * s);
+      for (var xx = ax + 10 * s; xx <= ax + aw - 10 * s; xx += 2) { var xu = cur.x + (xx - cx) / aw * win; g.lineTo(xx, baseY - (xu < 0 || xu > SPAN ? 0 : hTrue(xu, cur.y)) * kz); }
+      g.lineTo(ax + aw - 10 * s, baseY + 4 * s); g.closePath(); g.fill();
+      var surfY = baseY - hTrue(cur.x, cur.y) * kz;
+      g.fillStyle = "#9fb6c9"; g.fillRect(cx - 7 * s, ay + 24 * s, 14 * s, tipY - ay - 24 * s);
+      g.strokeStyle = CYAN; g.lineWidth = 1.5 * s; g.beginPath(); g.moveTo(cx, ay + 24 * s); g.lineTo(cx, tipY); g.stroke();
+      g.fillStyle = "rgba(79,209,224,.18)"; g.beginPath(); g.moveTo(cx - 2 * s, tipY); g.lineTo(cx + 2 * s, tipY); g.lineTo(cx + 9 * s, surfY); g.lineTo(cx - 9 * s, surfY); g.closePath(); g.fill();
+      g.fillStyle = CYAN; g.beginPath(); g.arc(cx, surfY, 2.5 * s, 0, 7); g.fill();
+      g.strokeStyle = "rgba(230,237,246,.55)"; g.lineWidth = 1; var lx = cx - 22 * s; g.beginPath(); g.moveTo(lx, tipY); g.lineTo(lx, surfY); g.moveTo(lx - 3 * s, tipY + 4 * s); g.lineTo(lx, tipY); g.lineTo(lx + 3 * s, tipY + 4 * s); g.moveTo(lx - 3 * s, surfY - 4 * s); g.lineTo(lx, surfY); g.lineTo(lx + 3 * s, surfY - 4 * s); g.stroke();
+      g.fillStyle = TXT; mono(g, s, 10);
+      var lt = "L = " + lastL.toFixed(1) + " µm"; g.fillText(lt, lx - g.measureText(lt).width - 6 * s, (tipY + surfY) / 2 + 4 * s);
+      g.fillText("SMF-28 tip", cx + 12 * s, ay + 34 * s);
+      g.fillText("end face R ≈ 3.5%", cx + 12 * s, tipY - 2 * s);
+      g.fillText("spot ≈ 6.8 µm", cx + 14 * s, surfY - 6 * s);
+      mono(g, s, 9); g.fillStyle = "rgba(230,237,246,.5)"; if (aw / s > 440) g.fillText("heights not to scale", ax + aw - g.measureText("heights not to scale").width - 8 * s, ay + 15 * s);
+
+      /* panel B: live spectrum, spline, dips, FSR */
+      frameBox(g, s, B[0], B[1], B[2], B[3], "256-pixel spectrum · 175 pm/pixel");
+      var bx = B[0] + 10 * s, bw = B[2] - 20 * s, by0 = B[1] + B[3] - 30 * s, bh = B[3] - 62 * s, l0 = 1525, l1 = 1570;
+      var X = function (l) { return bx + (l - l0) / (l1 - l0) * bw; };
+      g.fillStyle = "rgba(230,237,246,.55)";
+      for (var k2 = 0; k2 < NP; k2++) { g.fillRect(X(lam[k2]) - 0.8 * s, by0 - raw[k2] / 1.7 * bh - 0.8 * s, 1.6 * s, 1.6 * s); }
+      g.strokeStyle = CYAN; g.lineWidth = 1.3 * s; g.beginPath();
+      for (var m2 = 0; m2 < sp.length; m2++) { var ii = (sp[m2][0] - 1525) / 0.175, e = Math.exp(-Math.pow((sp[m2][0] - 1547.5) / 22, 2)), yv = by0 - sp[m2][1] * e / 1.7 * bh; m2 ? g.lineTo(X(sp[m2][0]), yv) : g.moveTo(X(sp[m2][0]), yv); }
       g.stroke();
-      var px = pos * W, sy = base - surf(pos) * sc;
-      g.fillStyle = "#9fb6c9"; g.fillRect(px - 4 * s, H * 0.46, 8 * s, 18 * s);
-      g.strokeStyle = "rgba(79,209,224,.85)"; g.lineWidth = 2 * s; g.beginPath(); g.moveTo(px, H * 0.46 + 18 * s); g.lineTo(px, sy); g.stroke();
-      g.fillStyle = CYAN; g.beginPath(); g.arc(px, sy, 3 * s, 0, 7); g.fill();
+      var mid = 0; for (var d2 = 0; d2 < dips.length; d2++) if (Math.abs(dips[d2] - 1547) < Math.abs(dips[mid] - 1547)) mid = d2;
+      g.strokeStyle = "rgba(242,160,61,.6)"; g.lineWidth = 1;
+      for (var d3 = 0; d3 < dips.length; d3++) { g.beginPath(); g.moveTo(X(dips[d3]), by0 + 2 * s); g.lineTo(X(dips[d3]), by0 + 7 * s); g.stroke(); }
+      if (dips.length > mid + 1) {
+        var xa = X(dips[mid]), xb = X(dips[mid + 1]), yb = B[1] + 26 * s;
+        g.strokeStyle = AMBER; g.lineWidth = 1.5 * s; g.setLineDash([3 * s, 3 * s]);
+        g.beginPath(); g.moveTo(xa, yb); g.lineTo(xa, by0 + 7 * s); g.moveTo(xb, yb); g.lineTo(xb, by0 + 7 * s); g.stroke(); g.setLineDash([]);
+        g.beginPath(); g.moveTo(xa, yb); g.lineTo(xb, yb); g.stroke();
+        g.fillStyle = AMBER; mono(g, s, 10);
+        g.fillText("λi", xa - g.measureText("λi").width - 3 * s, by0 + 18 * s); g.fillText("λi+1", xb + 3 * s, by0 + 18 * s);
+        g.fillText("FSR " + (dips[mid + 1] - dips[mid]).toFixed(3) + " nm", xb + 6 * s, yb + 4 * s);
+      }
+      g.fillStyle = TXT; mono(g, s, 10);
+      var ftxt = "L = λiλi+1 / 2n·FSR, mean of " + lastPairs + " pairs";
+      g.fillText(ftxt, B[0] + 8 * s, B[1] + B[3] - 6 * s);
+      var ztxt = "z = 500 − L = " + lastZ.toFixed(2) + " µm";
+      if (B[2] / s > 420) g.fillText(ztxt, B[0] + B[2] - g.measureText(ztxt).width - 8 * s, B[1] + B[3] - 6 * s);
+
+      /* panel C: 2D height map from the X, Y, Z matrix */
+      frameBox(g, s, Cm[0], Cm[1], Cm[2], Cm[3], "height map · X, Y, Z matrix");
+      var size = Math.min(Cm[2] - 70 * s, Cm[3] - 44 * s), mx = Cm[0] + (Cm[2] - size) / 2 - 12 * s, my = Cm[1] + 24 * s, cs = size / N;
+      g.fillStyle = "#0b1626"; g.fillRect(mx, my, size, size);
+      for (var k3 = 0; k3 < done; k3++) { var v = map[k3]; if (v !== v) continue; g.fillStyle = cmap(v / 10); g.fillRect(mx + (k3 % N) * cs, my + Math.floor(k3 / N) * cs, Math.ceil(cs), Math.ceil(cs)); }
+      g.strokeStyle = "#fff"; g.lineWidth = 1.5 * s; g.strokeRect(mx + cur.ix * cs - 1, my + cur.iy * cs - 1, cs + 2, cs + 2);
+      g.strokeStyle = "rgba(242,160,61,.8)"; g.lineWidth = 1; g.setLineDash([4 * s, 3 * s]); var cyl = my + (N / 2 + 0.5) * cs;
+      g.beginPath(); g.moveTo(mx, cyl); g.lineTo(mx + size, cyl); g.stroke(); g.setLineDash([]);
+      for (var c2 = 0; c2 < 40; c2++) { g.fillStyle = cmap(1 - c2 / 39); g.fillRect(mx + size + 10 * s, my + c2 * size / 40, 8 * s, size / 40 + 1); }
+      g.fillStyle = TXT; mono(g, s, 9.5);
+      g.fillText("10 µm", mx + size + 22 * s, my + 8 * s); g.fillText("0", mx + size + 22 * s, my + size);
+      g.fillText("X 0–500 µm", mx, my + size + 13 * s);
+      g.save(); g.translate(mx - 5 * s, my + size); g.rotate(-Math.PI / 2); g.fillText("Y 0–500 µm", 0, 0); g.restore();
+
+      /* panel D: centre line profile and Ra */
+      frameBox(g, s, D[0], D[1], D[2], D[3], "centre line profile");
+      var row = N / 2, have = done > (row + 1) * N - 1 ? N : done > row * N ? done - row * N : 0;
+      var dx = D[0] + 10 * s, dw = D[2] - 20 * s, dy0 = D[1] + D[3] - 8 * s, dh = D[3] - 34 * s;
+      g.strokeStyle = "rgba(230,237,246,.25)"; g.setLineDash([2 * s, 3 * s]); g.beginPath();
+      for (var x3 = 0; x3 <= dw; x3 += 2) { var hz = hTrue(x3 / dw * SPAN, (row + 0.5) * SPAN / N); x3 ? g.lineTo(dx + x3, dy0 - hz / 10 * dh) : g.moveTo(dx + x3, dy0 - hz / 10 * dh); }
+      g.stroke(); g.setLineDash([]);
+      if (have > 1) {
+        g.strokeStyle = AMBER; g.lineWidth = 1.8 * s; g.beginPath();
+        for (var c3 = 0; c3 < have; c3++) { var zz = map[row * N + c3], X3 = dx + (c3 + 0.5) / N * dw; c3 ? g.lineTo(X3, dy0 - zz / 10 * dh) : g.moveTo(X3, dy0 - zz / 10 * dh); }
+        g.stroke();
+      }
+      if (have === N) {
+        var mean = 0; for (var c4 = 0; c4 < N; c4++) mean += map[row * N + c4]; mean /= N;
+        var ra = 0; for (var c5 = 0; c5 < N; c5++) ra += Math.abs(map[row * N + c5] - mean); ra /= N;
+        g.fillStyle = AMBER; mono(g, s, 10); var rt = "Ra = " + ra.toFixed(2) + " µm (simulated)"; g.fillText(rt, D[0] + D[2] - g.measureText(rt).width - 8 * s, D[1] + 15 * s);
+      }
+      ro.textContent = "point " + Math.min(done, N * N) + " / " + N * N + " · z = " + lastZ.toFixed(2) + " µm";
     });
   };
 
-  /* Arterial pulse waveform */
+  /* Virtual-Vernier pulse patch, following Maurya, Mishra and Jha, J. Lightwave Technol. 44(23), 10487 (2026):
+     two aligned SMFs with a ~440 µm air gap, gold-coated distal facet, embedded in PDMS on the radial artery.
+     Arterial expansion deforms the PDMS and modulates the cavity optical path, shifting the fringes (FSR_S = 2.98 nm).
+     A software reference comb (FSR_R) is cascaded with the measured spectrum; the envelope dip moves M = FSR_R/δ times further. */
   Demos.pulse = function (box, reduce) {
-    var st = setup(box, "A generic arterial pulse waveform with systolic peak and dicrotic notch");
-    var hr = 72, ho = readout(st);
-    slider(st, "Heart rate", 50, 120, 1, hr, function (v) { return v + " bpm"; }, function (v) { hr = v; });
-    note(box, "Generic radial pulse waveform. A skin-mounted interferometer converts the small surface displacement into a phase change, resolving features such as the systolic peak and the dicrotic notch.");
-    function beat(p) { // p in 0..1 of one cycle
-      return 1.0 * Math.exp(-Math.pow((p - 0.15) / 0.06, 2)) + 0.45 * Math.exp(-Math.pow((p - 0.32) / 0.07, 2)) + 0.32 * Math.exp(-Math.pow((p - 0.48) / 0.08, 2));
+    box.classList.add("tall", "xxxtall");
+    var st = setup(box, "A PDMS fibre patch over the radial artery; each heartbeat changes the air-cavity length, shifts the fringes, and the virtual Vernier envelope magnifies the shift so the systolic peak, tidal wave, dicrotic notch and dicrotic wave become visible");
+    var hr = 73, fsrS = 2.98, fsrR = 2.74, ro = readout(st);
+    slider(st, "Heart rate", 50, 110, 1, hr, function (v) { return v + " bpm"; }, function (v) { hr = v; });
+    slider(st, "Virtual FSR", 2.6, 2.86, 0.01, fsrR, function (v) { return v.toFixed(2) + " nm"; }, function (v) { fsrR = v; });
+    note(box, "Pulse model based on Maurya, Mishra and Jha, J. Lightwave Technol. 44(23), 10487 (2026). Two aligned SMFs with an air gap of about 440 µm sit in a 0.3 mm PDMS patch, and the far fibre facet is gold-coated. Light enters and returns through the same fibre via the circulator to a 256-pixel interrogator running at 150 frames/s. With the patch on the radial artery, each pressure wave deforms the PDMS and changes the cavity length, which changes the optical path 2nL. A fringe of order m then moves by Δλ/λ = ΔL/L. The paper's single-cavity trace moved by about ±0.02 nm, which works out to a cavity change of a few nanometres, and its secondary features sat in the noise. The software multiplies the measured comb (FSR 2.98 nm) by a virtual reference comb (2.74 nm in the paper). The upper envelope of the product has a dip that moves M = FSR_R/δ times further than the fringes, about 11.4× for δ = 0.24 nm. A smaller δ gives more magnification but less range. The cavity change and fringe shift shown here are enlarged so they can be seen. The model widens the gap during systole as a drawing choice, since the paper reports the modulation without a sign. Both traces carry the same wavelength noise, so the M-fold larger envelope shift lifts the tidal wave, dicrotic notch and dicrotic wave above it, as in the paper's Fig. 4.");
+
+    function gs(x, c, w) { return Math.exp(-Math.pow((x - c) / w, 2)); }
+    function rawp(f) {
+      var S = f < 0.15 ? gs(f, 0.15, 0.055) : gs(f, 0.15, 0.085);
+      var sig = 1 / (1 + Math.exp(-(f - 0.12) / 0.03));
+      return S + 0.40 * gs(f, 0.285, 0.05) - 0.10 * gs(f, 0.40, 0.016) + 0.16 * gs(f, 0.44, 0.035) + 0.34 * Math.exp(-Math.max(f - 0.2, 0) / 0.38) * sig;
     }
+    var R0 = rawp(0), R1 = rawp(1), PMAX = 0;
+    function pw(f) { return rawp(f) - (R0 + (R1 - R0) * f); }
+    // locate the features on the model curve itself
+    var F = { S: 0, T: 0, DN: 0, DW: 0 }, best;
+    for (var q = 0; q <= 1000; q++) { var v0 = pw(q / 1000); if (v0 > PMAX) { PMAX = v0; F.S = q / 1000; } }
+    best = 9; for (q = 370; q <= 430; q++) { var v1 = pw(q / 1000); if (v1 < best) { best = v1; F.DN = q / 1000; } }
+    best = -9; for (q = Math.round(F.DN * 1000); q <= 500; q++) { var v2 = pw(q / 1000); if (v2 > best) { best = v2; F.DW = q / 1000; } }
+    best = 9; for (q = 240; q <= 340; q++) { var sl = Math.abs(pw((q + 1) / 1000) - pw((q - 1) / 1000)); if (sl < best) { best = sl; F.T = q / 1000; } }
+    function p(f) { return pw(f) / PMAX; }
+
+    var V = 0.9, ETAB = [];
+    for (var e = 0; e <= 256; e++) { var psi = 2 * Math.PI * e / 256, mx = 0; for (var th = 0; th < 256; th++) { var tt = 2 * Math.PI * th / 256, pr = (1 + V * Math.cos(tt + psi)) * (1 - V * Math.cos(tt)); if (pr > mx) mx = pr; } ETAB.push(mx); }
+    function envAt(psi) { var u = ((psi / (2 * Math.PI)) % 1 + 1) % 1 * 256, i0 = Math.floor(u); return ETAB[i0] + (ETAB[Math.min(256, i0 + 1)] - ETAB[i0]) * (u - i0); }
+    function hash(n) { var x = Math.sin(n * 12.9898) * 43758.5453; return x - Math.floor(x); }
+    function nz(n) { return (hash(n) + hash(n + 0.37) + hash(n + 0.71) - 1.5) * 1.4; }
+
+    var LD = 1552, DLMAX = 120, l0 = 1525, l1 = 1570, FS = 150;
     animate(st, reduce, function (time) {
-      ho.textContent = (60 / hr).toFixed(2) + " s / beat";
-      var g = st.g, s = st.s, W = st.W, H = st.H, win = 4, per = 60 / hr, now = reduce ? 3.4 * per : time;
-      axes(st, "time →", "displacement");
-      var y0 = H * 0.78, ys = H * 0.55;
-      g.strokeStyle = AMBER; g.lineWidth = 2 * s; g.beginPath();
-      for (var x = 0; x <= W; x += 2) {
-        var tt = now - win + (x / W) * win, p = ((tt % per) + per) % per / per;
-        var y = y0 - beat(p) * ys;
-        x ? g.lineTo(x, y) : g.moveTo(x, y);
+      var per = 60 / hr, now = reduce ? (3 + F.S) * per : time, ph = ((now % per) + per) % per / per, pc = p(ph);
+      var dL = DLMAX * pc, dlam = 1547 * dL / 440e3; // nm, enlarged
+      var delta = fsrS - fsrR, M = fsrR / delta, envShift = dlam * fsrR / (fsrR - fsrS);
+      ro.textContent = "δ = " + delta.toFixed(2) + " nm · M ≈ " + M.toFixed(1) + " · envelope period " + (fsrS * fsrR / delta).toFixed(0) + " nm";
+      var g = st.g, s = st.s, W = st.W, H = st.H, wide = W / s >= 600, gap = 8 * s, A, B, T1, T2;
+      g.fillStyle = "#050c17"; g.fillRect(0, 0, W, H);
+      if (wide) {
+        A = [0, 0, W * 0.44, H * 0.47]; B = [W * 0.44 + gap, 0, W * 0.56 - gap, H * 0.47];
+        T1 = [0, H * 0.47 + gap, W, H * 0.22]; T2 = [0, H * 0.69 + 2 * gap, W, H * 0.31 - 2 * gap];
+      } else {
+        A = [0, 0, W, H * 0.27]; B = [0, H * 0.27 + gap, W, H * 0.28]; T1 = [0, H * 0.55 + 2 * gap, W, H * 0.18]; T2 = [0, H * 0.73 + 3 * gap, W, H * 0.27 - 3 * gap];
       }
-      g.stroke();
-      // label the last complete beat
-      var tStart = Math.floor(now / per) * per - per, xb = function (q) { return ((tStart + q * per) - (now - win)) / win * W; };
-      g.fillStyle = TXT; g.font = (10.5 * s) + "px PlexMono, monospace";
-      var xs = xb(0.15), xn = xb(0.4);
-      if (xs > 0) { g.fillText("systolic peak", xs - 30 * s, y0 - beat(0.15) * ys - 8 * s); }
-      if (xn > 0 && xn < W - 70 * s) {
-        g.fillText("dicrotic notch", xn - 8 * s, y0 - beat(0.4) * ys + 22 * s);
-        g.strokeStyle = "rgba(230,237,246,.4)"; g.lineWidth = 1; g.beginPath(); g.moveTo(xn, y0 - beat(0.4) * ys + 4 * s); g.lineTo(xn, y0 - beat(0.4) * ys + 12 * s); g.stroke();
+      function frameBox(r, title) { g.strokeStyle = GRID; g.lineWidth = 1; g.strokeRect(r[0] + 0.5, r[1] + 0.5, r[2] - 1, r[3] - 1); g.fillStyle = TXT; mono(g, s, 10.5); g.fillText(title, r[0] + 8 * s, r[1] + 15 * s); }
+
+      /* A: wrist cross-section, artery, PDMS patch, fibre cavity */
+      frameBox(A, "patch on the radial artery");
+      var ax = A[0], ay = A[1], aw = A[2], ah = A[3], cx = ax + aw * 0.55, skinY = ay + ah * 0.66, bump = ah * 0.08 * pc;
+      function skin(x) { return skinY - bump * Math.exp(-Math.pow((x - cx) / (aw * 0.16), 2)); }
+      g.fillStyle = "#2a2230"; g.beginPath(); g.moveTo(ax + 1, ay + ah - 1); for (var x = ax + 1; x <= ax + aw - 1; x += 2) g.lineTo(x, skin(x)); g.lineTo(ax + aw - 1, ay + ah - 1); g.closePath(); g.fill();
+      var ar = ah * 0.085 * (1 + 0.2 * pc), acy = skinY + ah * 0.19;
+      g.fillStyle = "#7a2f3a"; g.beginPath(); g.arc(cx, acy, ar, 0, 7); g.fill();
+      g.strokeStyle = "rgba(255,180,180,.5)"; g.lineWidth = 1; g.beginPath(); g.arc(cx, acy, ar, 0, 7); g.stroke();
+      var pt = ah * 0.13, px0 = ax + aw * 0.12, px1 = ax + aw * 0.95;
+      g.fillStyle = "rgba(79,209,224,.16)"; g.beginPath();
+      for (x = px0; x <= px1; x += 2) { var yy = skin(x) - pt; x === px0 ? g.moveTo(x, yy) : g.lineTo(x, yy); }
+      for (x = px1; x >= px0; x -= 2) g.lineTo(x, skin(x)); g.closePath(); g.fill();
+      var gpx = 10 * s + 18 * s * pc, fy = function (x) { return skin(x) - pt / 2; };
+      g.strokeStyle = "#cfd8e3"; g.lineWidth = 3 * s; g.beginPath();
+      for (x = ax + 4 * s; x <= cx - gpx / 2; x += 2) { x === ax + 4 * s ? g.moveTo(x, fy(x)) : g.lineTo(x, fy(x)); } g.stroke();
+      g.beginPath(); for (x = cx + gpx / 2; x <= px1 - 10 * s; x += 2) { x === cx + gpx / 2 ? g.moveTo(x, fy(x)) : g.lineTo(x, fy(x)); } g.stroke();
+      g.strokeStyle = "#e0b64a"; g.lineWidth = 3 * s; g.beginPath(); g.moveTo(cx + gpx / 2, fy(cx) - 3 * s); g.lineTo(cx + gpx / 2, fy(cx) + 3 * s); g.stroke();
+      g.strokeStyle = AMBER; g.lineWidth = 1.2 * s; g.beginPath(); g.moveTo(cx - gpx / 2, fy(cx) - 1 * s); g.lineTo(cx + gpx / 2 - 2 * s, fy(cx) - 1 * s); g.moveTo(cx + gpx / 2 - 2 * s, fy(cx) + 1.5 * s); g.lineTo(cx - gpx / 2, fy(cx) + 1.5 * s); g.stroke();
+      g.fillStyle = TXT; mono(g, s, 9.5);
+      var la = "air gap L ≈ 440 µm"; g.fillText(la, cx - gpx / 2 - g.measureText(la).width - 8 * s, fy(cx) - pt / 2 - 14 * s);
+      g.fillText("gold-coated facet", cx + gpx / 2 + 8 * s, fy(cx) - pt / 2 - 14 * s);
+      g.fillText("PDMS patch", px1 - g.measureText("PDMS patch").width, skin(px1) + 13 * s);
+      g.fillText("radial artery", cx + ar + 6 * s, acy + 4 * s);
+      g.fillText("← SLED / circulator / I-MON", ax + 6 * s, fy(ax) + 16 * s);
+      g.fillStyle = AMBER; var dt = "ΔL = " + (dL >= 0 ? "+" : "") + dL.toFixed(0) + " nm (enlarged)"; g.fillText(dt, ax + 8 * s, ay + 30 * s);
+      g.fillStyle = TXT; g.fillText("optical path 2n(L + ΔL)", ax + 8 * s, ay + 43 * s);
+
+      /* B: spectra */
+      frameBox(B, "normalised spectra · 1525–1570 nm");
+      var bx = B[0] + 10 * s, bw = B[2] - 20 * s, rows = 3, rh = (B[3] - 40 * s) / rows, X = function (l) { return bx + (l - l0) / (l1 - l0) * bw; };
+      var Is = function (l) { return 1 - V * Math.cos(2 * Math.PI * (l - LD - dlam) / fsrS); }, Ir = function (l) { return 1 + V * Math.cos(2 * Math.PI * (l - LD) / fsrR); };
+      var psiAt = function (l) { return 2 * Math.PI * ((l - LD - dlam) / fsrS - (l - LD) / fsrR); };
+      function curve(f, top, hgt, max, color, w) {
+        g.strokeStyle = color; g.lineWidth = w * s; g.beginPath();
+        for (var xp = 0; xp <= bw; xp += 1) { var l = l0 + xp / bw * (l1 - l0), y = top + hgt - f(l) / max * hgt; xp ? g.lineTo(bx + xp, y) : g.moveTo(bx + xp, y); }
+        g.stroke();
       }
+      var r1 = B[1] + 22 * s, r2 = r1 + rh, r3 = r2 + rh, hgt = rh - 14 * s;
+      curve(Is, r1 + 10 * s, hgt, 1.9, CYAN, 1.1);
+      curve(Ir, r2 + 10 * s, hgt, 1.9, "rgba(230,237,246,.6)", 1.1);
+      curve(function (l) { return Is(l) * Ir(l); }, r3 + 10 * s, hgt, 3.7, "rgba(79,209,224,.45)", 0.9);
+      curve(function (l) { return envAt(psiAt(l)); }, r3 + 10 * s, hgt, 3.7, AMBER, 2);
+      g.fillStyle = TXT; mono(g, s, 9.5);
+      g.fillText("measured sensing comb · FSR " + fsrS.toFixed(2) + " nm", bx, r1 + 6 * s);
+      g.fillText("virtual reference (software) · FSR " + fsrR.toFixed(2) + " nm", bx, r2 + 6 * s);
+      g.fillText("cascaded product and upper envelope", bx, r3 + 6 * s);
+      // fringe tick in row 1: rest vs now
+      var fr = LD + fsrS / 2, xr0 = X(fr), xr1 = X(fr + dlam);
+      g.strokeStyle = "rgba(230,237,246,.45)"; g.lineWidth = 1; g.setLineDash([2 * s, 2 * s]); g.beginPath(); g.moveTo(xr0, r1 + 10 * s); g.lineTo(xr0, r1 + 10 * s + hgt); g.stroke(); g.setLineDash([]);
+      g.strokeStyle = CYAN; g.lineWidth = 1.5 * s; g.beginPath(); g.moveTo(xr1, r1 + 10 * s); g.lineTo(xr1, r1 + 10 * s + hgt); g.stroke();
+      var dipL = LD + envShift, xd0 = X(LD), xd1 = X(dipL), ydip = r3 + 10 * s + hgt;
+      g.strokeStyle = "rgba(230,237,246,.45)"; g.lineWidth = 1; g.setLineDash([2 * s, 2 * s]); g.beginPath(); g.moveTo(xd0, r3 + 10 * s); g.lineTo(xd0, ydip); g.stroke(); g.setLineDash([]);
+      g.fillStyle = AMBER; g.beginPath(); g.moveTo(xd1, ydip - 3 * s); g.lineTo(xd1 - 4 * s, ydip + 4 * s); g.lineTo(xd1 + 4 * s, ydip + 4 * s); g.closePath(); g.fill();
+      mono(g, s, 9.5); var dtx = "Δλ " + dlam.toFixed(2) + " nm"; g.fillStyle = CYAN; g.fillText(dtx, B[0] + B[2] - g.measureText(dtx).width - 8 * s, r1 + 6 * s); g.fillStyle = AMBER;
+      var et = "envelope dip " + (envShift >= 0 ? "+" : "") + envShift.toFixed(1) + " nm = M·Δλ"; g.fillText(et, B[0] + B[2] - g.measureText(et).width - 8 * s, B[1] + B[3] - 6 * s);
+
+      /* traces: single cavity vs virtual Vernier, sampled at 150 frames/s */
+      var win = 3, n0 = Math.floor((now - win) * FS), n1 = Math.floor(now * FS), SIG = 0.22;
+      function trace(r, title, sub, gain, color, labels) {
+        frameBox(r, title); g.fillStyle = "rgba(230,237,246,.5)"; mono(g, s, 9); g.fillText(sub, r[0] + 8 * s, r[1] + 28 * s);
+        var tx = r[0] + 10 * s, tw = r[2] - 20 * s, top = r[1] + 36 * s, th = r[3] - 44 * s, lo = -0.45, hi = 1.25;
+        var Y = function (v) { return top + th - (v - lo) / (hi - lo) * th; }, Xt = function (t) { return tx + (t - (now - win)) / win * tw; };
+        var val = function (n) { var t = n / FS, f = ((t % per) + per) % per / per; return p(f) + SIG * nz(n) / gain; };
+        if (labels) {
+          var tb = (Math.floor(now / per) - 1) * per;
+          if (Xt(tb) > tx) {
+            g.fillStyle = "rgba(242,160,61,.07)"; g.fillRect(Xt(tb), top, Xt(tb + F.DN * per) - Xt(tb), th);
+            g.fillStyle = "rgba(79,209,224,.05)"; g.fillRect(Xt(tb + F.DN * per), top, Xt(tb + per) - Xt(tb + F.DN * per), th);
+            g.fillStyle = TXT; mono(g, s, 9); var w1 = g.measureText("systole").width; g.fillText("systole", (Xt(tb) + Xt(tb + F.DN * per) - w1) / 2, top + th - 3 * s); g.fillText("diastole", Xt(tb + F.DN * per) + 6 * s, top + th - 3 * s);
+          }
+        }
+        g.strokeStyle = color; g.lineWidth = 1.4 * s; g.beginPath();
+        for (var n = n0; n <= n1; n++) { var xq = Xt(n / FS), yq = Y(val(n)); n === n0 ? g.moveTo(xq, yq) : g.lineTo(xq, yq); }
+        g.stroke();
+        if (labels) {
+          var tb2 = (Math.floor(now / per) - 1) * per;
+          [["S", F.S, -1], ["T", F.T, -1], ["DN", F.DN, 1], ["DW", F.DW, -1]].forEach(function (L) {
+            if (labels.indexOf(L[0]) < 0) return;
+            var xq = Xt(tb2 + L[1] * per); if (xq < tx + 4 * s) return;
+            var yq = Y(p(L[1])), off = L[2] * 15 * s;
+            g.fillStyle = "#fff"; g.beginPath(); g.arc(xq, yq, 2.6 * s, 0, 7); g.fill();
+            g.strokeStyle = "rgba(255,255,255,.5)"; g.lineWidth = 1; g.beginPath(); g.moveTo(xq, yq + L[2] * 4 * s); g.lineTo(xq + (L[0] === "DW" ? 6 : L[0] === "T" ? 6 : 0) * s, yq + off * 0.7); g.stroke();
+            g.fillStyle = AMBER; mono(g, s, 10.5); var tw2 = g.measureText(L[0]).width;
+            g.fillText(L[0], xq - tw2 / 2 + (L[0] === "DW" ? 10 : L[0] === "T" ? 10 : 0) * s, yq + off + (L[2] > 0 ? 6 : 0) * s);
+          });
+        }
+      }
+      trace(T1, "single cavity · fringe shift", "T, DN and DW lie within the noise", 1, "rgba(79,209,224,.85)", ["S"]);
+      trace(T2, "virtual Vernier · envelope-dip shift (M ≈ " + M.toFixed(1) + "×)", (T2[2] / s > 480 ? "S systolic peak · T tidal wave · DN dicrotic notch · DW dicrotic wave" : "S systolic · T tidal · DN notch · DW dicrotic wave"), Math.abs(M), AMBER, ["S", "T", "DN", "DW"]);
     });
   };
 

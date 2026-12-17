@@ -215,6 +215,11 @@
     li.appendChild(el("span", "d", fmtDate(r.date)));
     return li;
   }
+  /* a talk that also appears as a proceedings paper is listed under proceedings only */
+  function norm(t) { return String(t || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(); }
+  var procTitles = {};
+  (C.proceedings || []).forEach(function (p) { procTitles[norm(p.title)] = 1; });
+  C.presentations = (C.presentations || []).filter(function (p) { return !procTitles[norm(p.title)]; });
   var groups = [
     ["journals", C.journals, "journal", "nJ"],
     ["proceedings", C.proceedings, "conf", "nC"],
@@ -240,6 +245,27 @@
       renderRecords(b.getAttribute("data-sort"));
     });
   });
+
+  /* collaborations, grouped by lab */
+  var cbox = $("collabs");
+  if (cbox) {
+    (C.collaborations || []).forEach(function (c) {
+      var card = el("article", "collab");
+      var h = el("h3"); h.appendChild(link(c.url, c.name)); card.appendChild(h);
+      var place = [c.place, c.note].filter(Boolean).join(" · ");
+      if (place) card.appendChild(el("p", "pl", place));
+      var ul = el("ul", "people");
+      (c.people || []).forEach(function (p) {
+        var li = el("li"); li.appendChild(link(p.scholar, p.name));
+        if (p.note) li.appendChild(el("span", "pn", p.note));
+        ul.appendChild(li);
+      });
+      card.appendChild(ul);
+      if (c.works && c.works.length) card.appendChild(el("p", "works", "Joint work: " + c.works.join(" · ")));
+      cbox.appendChild(card);
+    });
+    if (!cbox.childNodes.length) { var sec = $("collaborations"); if (sec) sec.remove(); var nl = document.querySelector('#navlinks a[href="#collaborations"]'); if (nl) nl.parentNode.remove(); }
+  }
 
   /* profile timelines */
   function timeline(id, list) {

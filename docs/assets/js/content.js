@@ -321,6 +321,14 @@ window.SITE_CONTENT = {
    "authors": "A. K. Maurya, P. Mishra, R. Jha",
    "venue": "Frontiers in Optics + Laser Science 2026 (FiO, LS), Charlotte, North Carolina, USA",
    "details": "JTu4A.38"
+  },
+  {
+   "date": "2023-12",
+   "type": "Oral",
+   "title": "Photonic crystal fiber interferometer for flow sensing and measurement",
+   "authors": "A. K. Maurya, V. Arumuru, R. Jha",
+   "venue": "Proceedings of the 27th National and 5th International ISHMT-ASTFE Heat and Mass Transfer Conference (IHMTC 2023), IIT Patna, India",
+   "details": "paper IHMTC-2023-285"
   }
  ],
  "presentations": [
@@ -360,13 +368,6 @@ window.SITE_CONTENT = {
    "venue": "Conference on Optics, Photonics and Quantum Optics (CoPaQ 2022), IIT Roorkee, India"
   },
   {
-   "date": "2023-12",
-   "type": "Oral",
-   "title": "Photonic crystal fiber interferometer for flow sensing and measurement",
-   "authors": "A. K. Maurya, V. Arumuru, R. Jha",
-   "venue": "27th National and 5th International ISHMT-ASTFE Heat and Mass Transfer Conference, IIT Patna, India"
-  },
-  {
    "date": "2026",
    "type": "Poster",
    "title": "Defect-engineered single-photon emitters in 2D materials for integrated photonic structures",
@@ -402,6 +403,181 @@ window.SITE_CONTENT = {
    "inventors": "R. Jha, A. K. Maurya, K. Chatterjee",
    "number": "202331051062",
    "status": "Published"
+  }
+ ],
+ "collaborations": [
+  {
+   "name": "Nanophotonics and Plasmonics Laboratory",
+   "url": "https://nanoplasmo.wixsite.com/rjgroup",
+   "place": "School of Basic Sciences, IIT Bhubaneswar, India",
+   "note": "PhD group",
+   "people": [
+    {
+     "name": "Rajan Jha",
+     "scholar": "https://scholar.google.com/citations?user=Ez51DNQAAAAJ",
+     "note": "PhD supervisor"
+    },
+    {
+     "name": "Kalipada Chatterjee",
+     "scholar": "https://scholar.google.com/citations?user=6o5m3pgAAAAJ"
+    },
+    {
+     "name": "Pratik Mishra",
+     "scholar": "https://scholar.google.com/citations?user=r7Ken68AAAAJ"
+    },
+    {
+     "name": "Pintu Gorai",
+     "scholar": "https://scholar.google.com/citations?user=K7_ZgBUAAAAJ"
+    },
+    {
+     "name": "Ritesh Kumar",
+     "scholar": "https://scholar.google.com/citations?user=R9PWG8EAAAAJ",
+     "note": "now at Shri Phanishwar Nath Renu Engineering College, Araria"
+    }
+   ],
+   "works": [
+    "J. Lightwave Technol. 2026",
+    "Meas. Sci. Technol. 2026",
+    "IEEE Trans. Intell. Transp. Syst. 2025",
+    "ACS Appl. Opt. Mater. 2025",
+    "Opt. Lett. 2024",
+    "IEEE Trans. Instrum. Meas. 2023"
+   ]
+  },
+  {
+   "name": "Thermal and Fluid Transport Laboratory",
+   "url": "https://www.iitp.ac.in/~rraj/",
+   "place": "Department of Mechanical Engineering, IIT Patna, India",
+   "note": "",
+   "people": [
+    {
+     "name": "Rishi Raj",
+     "scholar": "https://scholar.google.com/citations?user=mBV59eIAAAAJ"
+    },
+    {
+     "name": "Md Quamar Alam",
+     "scholar": "https://scholar.google.com/citations?user=GWCjVwIAAAAJ"
+    },
+    {
+     "name": "Avinash Upadhyay",
+     "scholar": "https://scholar.google.com/citations?user=MZ-tF98AAAAJ"
+    },
+    {
+     "name": "Soumya Kanti Hazra",
+     "scholar": "https://scholar.google.com/citations?user=0N0O-C8AAAAJ"
+    }
+   ],
+   "works": [
+    "APL Eng. Phys. 2026",
+    "Indian patent 202431039103"
+   ]
+  },
+  {
+   "name": "Applied Fluids Group",
+   "url": "https://www.appliedfluidsgroup.in/",
+   "place": "School of Mechanical Sciences, IIT Bhubaneswar, India",
+   "note": "",
+   "people": [
+    {
+     "name": "Venugopal Arumuru",
+     "scholar": "https://scholar.google.com/citations?user=1N1daS8AAAAJ"
+    }
+   ],
+   "works": [
+    "IEEE Trans. Instrum. Meas. 2023",
+    "IHMTC 2023"
+   ]
+  },
+  {
+   "name": "School of Mechanical Sciences",
+   "url": "https://sms.iitbbs.ac.in/",
+   "place": "IIT Bhubaneswar, India",
+   "note": "",
+   "people": [
+    {
+     "name": "Gaurav Bartarya",
+     "scholar": "https://scholar.google.com/citations?user=6txQhokAAAAJ"
+    }
+   ],
+   "works": [
+    "J. Phys. D: Appl. Phys. 2025"
+   ]
+  },
+  {
+   "name": "School of Infrastructure",
+   "url": "https://sif.iitbbs.ac.in/",
+   "place": "IIT Bhubaneswar, India",
+   "note": "",
+   "people": [
+    {
+     "name": "Pratik R. Jaiswal",
+     "scholar": "https://scholar.google.com/citations?user=YiRVvIMAAAAJ"
+    }
+   ],
+   "works": [
+    "IEEE Trans. Intell. Transp. Syst. 2025"
+   ]
+  },
+  {
+   "name": "VSB – Technical University of Ostrava",
+   "url": "https://www.vsb.cz/en",
+   "place": "Ostrava, Czech Republic",
+   "note": "",
+   "people": [
+    {
+     "name": "Jan Nedoma",
+     "scholar": "https://scholar.google.com/citations?user=PGNtHzIAAAAJ"
+    }
+   ],
+   "works": [
+    "Opt. Express 2026"
+   ]
+  },
+  {
+   "name": "Department of Physics, University of Aveiro",
+   "url": "https://www.ua.pt/en/dfis",
+   "place": "Aveiro, Portugal",
+   "note": "",
+   "people": [
+    {
+     "name": "Carlos Marques",
+     "scholar": "https://scholar.google.com/citations?user=myM2tiEAAAAJ",
+     "note": "also VSB – Technical University of Ostrava"
+    }
+   ],
+   "works": [
+    "Opt. Express 2026"
+   ]
+  },
+  {
+   "name": "Mizuno Group",
+   "url": "https://mizuno.ynu.ac.jp/en/",
+   "place": "Faculty of Engineering, Yokohama National University, Japan",
+   "note": "",
+   "people": [
+    {
+     "name": "Yosuke Mizuno",
+     "scholar": "https://scholar.google.com/citations?user=O5wt85gAAAAJ"
+    }
+   ],
+   "works": [
+    "ACS Appl. Opt. Mater. 2025"
+   ]
+  },
+  {
+   "name": "Materials Research Centre",
+   "url": "https://mrc.iisc.ac.in/",
+   "place": "Indian Institute of Science, Bangalore, India",
+   "note": "",
+   "people": [
+    {
+     "name": "Karuna Kar Nanda",
+     "scholar": "https://scholar.google.com/citations?user=-5zkO_AAAAAJ"
+    }
+   ],
+   "works": [
+    "ACS Appl. Opt. Mater. 2025"
+   ]
   }
  ],
  "positions": [
