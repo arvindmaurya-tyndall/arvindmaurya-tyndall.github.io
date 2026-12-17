@@ -321,14 +321,6 @@ window.SITE_CONTENT = {
    "authors": "A. K. Maurya, P. Mishra, R. Jha",
    "venue": "Frontiers in Optics + Laser Science 2026 (FiO, LS), Charlotte, North Carolina, USA",
    "details": "JTu4A.38"
-  },
-  {
-   "date": "2023-12",
-   "type": "Oral",
-   "title": "Photonic crystal fiber interferometer for flow sensing and measurement",
-   "authors": "A. K. Maurya, V. Arumuru, R. Jha",
-   "venue": "Proceedings of the 27th National and 5th International ISHMT-ASTFE Heat and Mass Transfer Conference (IHMTC 2023), IIT Patna, India",
-   "details": "paper IHMTC-2023-285"
   }
  ],
  "presentations": [
@@ -366,6 +358,13 @@ window.SITE_CONTENT = {
    "title": "Series combination of the modal interferometer for detecting independent vibration and sequences",
    "authors": "K. Chatterjee, A. K. Maurya, R. Jha",
    "venue": "Conference on Optics, Photonics and Quantum Optics (CoPaQ 2022), IIT Roorkee, India"
+  },
+  {
+   "date": "2023-12",
+   "type": "Oral",
+   "title": "Photonic crystal fiber interferometer for flow sensing and measurement",
+   "authors": "A. K. Maurya, V. Arumuru, R. Jha",
+   "venue": "27th National and 5th International ISHMT-ASTFE Heat and Mass Transfer Conference, IIT Patna, India"
   },
   {
    "date": "2026",
@@ -419,20 +418,28 @@ window.SITE_CONTENT = {
     },
     {
      "name": "Kalipada Chatterjee",
-     "scholar": "https://scholar.google.com/citations?user=6o5m3pgAAAAJ"
+     "scholar": "https://scholar.google.com/citations?user=6o5m3pgAAAAJ",
+     "note": "now at Technical University of Denmark (DTU)"
     },
     {
      "name": "Pratik Mishra",
-     "scholar": "https://scholar.google.com/citations?user=r7Ken68AAAAJ"
+     "scholar": "https://scholar.google.com/citations?user=r7Ken68AAAAJ",
+     "note": "postdoc at IISc Bangalore"
     },
     {
      "name": "Pintu Gorai",
-     "scholar": "https://scholar.google.com/citations?user=K7_ZgBUAAAAJ"
+     "scholar": "https://scholar.google.com/citations?user=K7_ZgBUAAAAJ",
+     "note": "now at IIT Madras"
     },
     {
      "name": "Ritesh Kumar",
      "scholar": "https://scholar.google.com/citations?user=R9PWG8EAAAAJ",
      "note": "now at Shri Phanishwar Nath Renu Engineering College, Araria"
+    },
+    {
+     "name": "Sumit Dass",
+     "scholar": "https://scholar.google.com/citations?user=3jIV9_kAAAAJ",
+     "note": "now at KIIT University"
     }
    ],
    "works": [
@@ -441,7 +448,8 @@ window.SITE_CONTENT = {
     "IEEE Trans. Intell. Transp. Syst. 2025",
     "ACS Appl. Opt. Mater. 2025",
     "Opt. Lett. 2024",
-    "IEEE Trans. Instrum. Meas. 2023"
+    "IEEE Trans. Instrum. Meas. 2023",
+    "Indian patent 202331053335"
    ]
   },
   {
@@ -485,7 +493,7 @@ window.SITE_CONTENT = {
    ],
    "works": [
     "IEEE Trans. Instrum. Meas. 2023",
-    "IHMTC 2023"
+    "IHMTC 2023 talk"
    ]
   },
   {
@@ -512,10 +520,15 @@ window.SITE_CONTENT = {
     {
      "name": "Pratik R. Jaiswal",
      "scholar": "https://scholar.google.com/citations?user=YiRVvIMAAAAJ"
+    },
+    {
+     "name": "Umesh Chandra Sahoo",
+     "scholar": "https://scholar.google.com/citations?user=74l1OrkAAAAJ"
     }
    ],
    "works": [
-    "IEEE Trans. Intell. Transp. Syst. 2025"
+    "IEEE Trans. Intell. Transp. Syst. 2025",
+    "Indian patent 202331053335"
    ]
   },
   {
