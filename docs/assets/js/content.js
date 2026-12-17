@@ -66,6 +66,13 @@ window.SITE_CONTENT = {
      "credit": "A. K. Maurya et al., Opt. Express 34, 4281 (2026). © 2026 Optica Publishing Group, Optica Open Access Publishing Agreement (non-commercial reuse with attribution).",
      "link": "https://doi.org/10.1364/OE.586714"
     }
+   ],
+   "related": [
+    "10.1088/1361-6501/aebca4",
+    "10.1364/OE.586714",
+    "10.1109/JLT.2026.3743730",
+    "10.1364/JSAPO.2025.8p_N203_11",
+    "patent:202531039626"
    ]
   },
   {
@@ -91,6 +98,10 @@ window.SITE_CONTENT = {
      "credit": "A. K. Maurya et al., Opt. Express 34, 4281 (2026). © 2026 Optica Publishing Group, Optica Open Access Publishing Agreement (non-commercial reuse with attribution).",
      "link": "https://doi.org/10.1364/OE.586714"
     }
+   ],
+   "related": [
+    "10.1364/OE.586714",
+    "10.1109/ICMOCE57812.2023.10166161"
    ]
   },
   {
@@ -144,6 +155,10 @@ window.SITE_CONTENT = {
      "credit": "A. K. Maurya et al., APL Eng. Phys. 1, 016101 (2026), Multimedia. © Author(s) 2026, licensed under CC BY-NC 4.0.",
      "link": "https://doi.org/10.1063/5.0298913"
     }
+   ],
+   "related": [
+    "10.1063/5.0298913",
+    "patent:202431039103"
    ]
   },
   {
@@ -175,6 +190,12 @@ window.SITE_CONTENT = {
      "credit": "A. K. Maurya, G. Bartarya and R. Jha, J. Phys. D: Appl. Phys. 58, 325102 (2025). Author’s figure; © 2025 IOP Publishing Ltd.",
      "link": "https://doi.org/10.1088/1361-6463/adf5cf"
     }
+   ],
+   "related": [
+    "10.1088/1361-6463/adf5cf",
+    "10.1364/OL.531327",
+    "10.1364/FIO.2024.JTu4A.34",
+    "patent:202331051062"
    ]
   },
   {
@@ -187,7 +208,11 @@ window.SITE_CONTENT = {
     "Health monitoring"
    ],
    "demo": "pulse",
-   "figures": []
+   "figures": [],
+   "related": [
+    "10.1109/JLT.2026.3743730",
+    "Computational Vernier enhanced Fabry–Perot wrist patch for ultra-sensitive pulse monitoring"
+   ]
   },
   {
    "id": "flow",
@@ -200,7 +225,13 @@ window.SITE_CONTENT = {
     "Neural networks"
    ],
    "demo": "vortex,traffic",
-   "figures": []
+   "figures": [],
+   "related": [
+    "10.1109/TIM.2023.3301072",
+    "10.1109/TITS.2025.3576104",
+    "10.1109/ICMOCE64100.2025.11076609",
+    "patent:202331053335"
+   ]
   }
  ],
  "journals": [

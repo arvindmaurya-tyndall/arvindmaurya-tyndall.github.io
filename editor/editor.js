@@ -7,6 +7,7 @@
   var HELP = {
     site: "Name, role and the short introduction at the top of the page. The photo path is relative to the site folder, for example figures/arvind.jpg.",
     das: "Text for the distributed acoustic sensing section.",
+    related: "Research area: DOIs of journal or proceedings records, exact titles for records without a DOI, or patent:NUMBER. Shown as Related work beside the demos.",
     collaborations: "Labs from the affiliations on joint papers. url links the lab name; scholar links each person (https:// only).",
     research: "Research areas. demo can be vernier, acoustic, minnaert, profile, pulse, vortex, traffic, or several separated by commas, or empty. Only add figures you have the right to reuse, and fill in the credit line.",
     journals: "Dates use YYYY-MM or YYYY. The list is sorted by date automatically, so new entries can go anywhere. Use † after a name for equal contribution.",

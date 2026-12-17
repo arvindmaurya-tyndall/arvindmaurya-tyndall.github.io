@@ -223,3 +223,33 @@ h2{font-size:clamp(26px,3vw,34px);margin:0;font-weight:600;letter-spacing:-.01em
 .collab .people li{font-size:15px}
 .collab .pn{display:block;font-size:12.5px;color:var(--mute);line-height:1.4}
 .collab .works{margin:12px 0 0;padding-top:10px;border-top:1px solid var(--line);font-size:12.5px;color:var(--mute)}
+
+/* research: left column follows the visuals, related work fills it */
+.area-txt{position:sticky;top:88px;align-self:start}
+.rel-h{margin:26px 0 8px!important;font:500 12px var(--mono)!important;color:var(--mute)!important;text-transform:uppercase;letter-spacing:.08em}
+.rel{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.rel li{padding:10px 0;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:2px}
+.rel a,.rel .t{font-size:14.5px;line-height:1.4;color:var(--ink);font-weight:500}
+.rel a:hover{color:var(--blue)}
+.rel .m{font-size:12.5px;color:var(--mute)}
+@media (max-width:1000px){.area-txt{position:static}}
+
+/* softer section backgrounds: every light band starts and ends on the same tone, so they blend */
+.band{background:
+  radial-gradient(60% 45% at 12% 40%,rgba(79,209,224,.07),transparent 75%),
+  radial-gradient(55% 40% at 88% 62%,rgba(242,160,61,.06),transparent 75%),
+  linear-gradient(180deg,#f6f7f4 0%,#f9f9f6 50%,#f6f7f4 100%)}
+.band.alt{background:
+  radial-gradient(60% 45% at 85% 38%,rgba(31,111,181,.07),transparent 75%),
+  radial-gradient(55% 40% at 15% 66%,rgba(242,160,61,.05),transparent 75%),
+  linear-gradient(180deg,#f6f7f4 0%,#eef1f1 50%,#f6f7f4 100%)}
+.band.dark{background:
+  radial-gradient(70% 55% at 15% 30%,rgba(31,111,181,.22),transparent 75%),
+  radial-gradient(60% 50% at 90% 75%,rgba(79,209,224,.08),transparent 75%),
+  linear-gradient(180deg,#07111f 0%,#0a1729 50%,#07111f 100%)}
+#research{background:
+  radial-gradient(60% 18% at 10% 20%,rgba(79,209,224,.07),transparent 75%),
+  radial-gradient(55% 18% at 90% 55%,rgba(242,160,61,.06),transparent 75%),
+  radial-gradient(60% 18% at 15% 85%,rgba(31,111,181,.05),transparent 75%),
+  linear-gradient(180deg,#f6f7f4 0%,#f9f9f6 50%,#f6f7f4 100%)}
+.collab{background:rgba(255,255,255,.82);box-shadow:0 1px 2px rgba(13,23,38,.04),0 8px 24px rgba(13,23,38,.05)}

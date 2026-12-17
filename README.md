@@ -32,6 +32,7 @@ Notes:
 - Records (journals, proceedings, patents, presentations) are sorted by `date` automatically. Use `YYYY-MM` or `YYYY`.
 - A † after a name marks equal contribution. "A. K. Maurya" is shown in bold automatically.
 - A talk that is also published in proceedings belongs in `proceedings` only. The page also drops any presentation whose title matches a proceedings entry.
+- `related` in a research area lists the DOIs of matching journal or proceedings records (or the exact title when there is no DOI) and `patent:NUMBER` for patents. They appear as Related work in the left column, which stays in view while the demos scroll past.
 - `collaborations` lists labs from the affiliations on joint papers: `name`, `url` (lab or department page), `place`, `note`, `people` (each with `name`, `scholar` as a Google Scholar https link, optional `note`) and `works`.
 - `profile` is the fibre-tip Fabry-Perot imaging model (J. Phys. D 58, 325102, 2025) and `pulse` is the virtual-Vernier pulse patch model (J. Lightwave Technol. 44(23), 10487, 2026).
 - `demo` in a research area can be `vernier`, `acoustic`, `minnaert`, `profile`, `pulse`, `vortex`, `traffic`, several of these separated by commas (for example `vortex,traffic`), or left empty.

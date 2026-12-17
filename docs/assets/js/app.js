@@ -95,6 +95,26 @@
       r.keywords.forEach(function (k) { kw.appendChild(el("li", null, k)); });
       txt.appendChild(kw);
     }
+    if (r.related && r.related.length) {
+      var rl = el("ul", "rel");
+      r.related.forEach(function (key) {
+        var rec, kind, meta;
+        if (/^patent:/.test(key)) {
+          rec = (C.patents || []).filter(function (p) { return p.number === key.slice(7); })[0];
+          if (rec) meta = "Indian patent " + rec.number + " · " + String(rec.date || "").slice(0, 4);
+        } else {
+          rec = (C.journals || []).concat(C.proceedings || []).filter(function (p) { return p.doi === key || p.title === key; })[0];
+          if (rec) { var vn = String(rec.venue || "").split(" (")[0], yr = String(rec.date || "").slice(0, 4); meta = vn.indexOf(yr) >= 0 ? vn : vn + " · " + yr; }
+        }
+        if (!rec) return;
+        var li = el("li");
+        if (rec.doi) li.appendChild(link("https://doi.org/" + encodeURI(rec.doi), rec.title)); else li.appendChild(el("span", "t", rec.title));
+        li.appendChild(el("span", "m", meta));
+        rl.appendChild(li);
+      });
+      if (rl.childNodes.length) { txt.appendChild(el("p", "rel-h", "Related work")); txt.appendChild(rl); }
+    }
+    txt.className = "area-txt";
     row.appendChild(txt);
 
     var vis = el("div", "visual");
