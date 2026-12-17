@@ -16,8 +16,21 @@ docs/                  the published website (served by GitHub Pages)
   figures/             images
   media/               experiment videos (mp4) and their poster frames
   _headers             security headers for Netlify / Cloudflare Pages
+  favicon.svg, favicon-48.png, apple-touch-icon.png   site icons
+  404.html             page-not-found page
 editor/                local editor for content.js (not published)
+tools/index.template.html   the page markup with empty record containers
+tools/prerender.js     writes the records from content.js into docs/index.html
+.github/workflows/prerender.yml   runs prerender.js on GitHub after each push
 ```
+
+## Search engines and the static copy
+
+`docs/index.html` holds a full copy of every record (publications, patents, talks, collaborations, profile), so search engines and readers without JavaScript see the whole page. When JavaScript runs, `app.js` clears that copy and rebuilds it from `content.js`, so visitors always see the current content.
+
+The copy is produced from `tools/index.template.html`. Edit markup there, not in `docs/index.html`, which is overwritten. After you push a change to `content.js`, the GitHub workflow rebuilds `docs/index.html` and commits it within a few minutes (check the Actions tab). To run it yourself: `cd tools && npm install && npx playwright install chromium && node prerender.js`.
+
+When content changes, also update `<lastmod>` in `docs/sitemap.xml`.
 
 ## Updating content
 

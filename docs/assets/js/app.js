@@ -55,6 +55,9 @@
   var scholar = links.filter(function (l) { return /scholar/i.test(l.label); })[0];
   if (scholar && safeUrl(scholar.url)) $("scholarBtn").href = scholar.url; else $("scholarBtn").remove();
 
+  /* the HTML ships with a prerendered copy of the records for search engines and no-JS readers; replace it */
+  ["stats", "dasSteps", "dasApps", "areas", "collabs", "positions", "education", "awards", "service", "links"].forEach(function (id) { var n = $(id); if (n) clear(n); });
+
   /* stats */
   var stats = [
     [(C.journals || []).length, "journal articles"],

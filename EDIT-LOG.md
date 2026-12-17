@@ -35,3 +35,11 @@ The labs come from the affiliations on joint papers and patents. Names link to G
 ## Design
 
 - Light sections use soft gradients that start and end on the same tone (#f6f7f4), so neighbouring sections blend. Dark sections use navy gradients.
+
+## Indexing
+
+- `docs/index.html` is generated. Markup edits go in `tools/index.template.html`, then run `node tools/prerender.js` (or let the GitHub workflow do it after a push).
+- The page ships with the records already in the HTML. app.js clears each container before rendering, so nothing is duplicated.
+- The noscript note says only the simulations need JavaScript.
+- Favicon: navy square with an amber fringe and a teal dot (favicon.svg, 48 px and 180 px PNGs).
+- Update `lastmod` in sitemap.xml when content changes. Bump the `?v=` number in the template when CSS or JS changes.
