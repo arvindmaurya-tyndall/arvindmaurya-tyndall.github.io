@@ -414,32 +414,32 @@ window.SITE_CONTENT = {
     {
      "name": "Rajan Jha",
      "scholar": "https://scholar.google.com/citations?user=Ez51DNQAAAAJ",
-     "note": "PhD supervisor"
+     "note": "Professor · PhD supervisor"
     },
     {
      "name": "Kalipada Chatterjee",
      "scholar": "https://scholar.google.com/citations?user=6o5m3pgAAAAJ",
-     "note": "now at Technical University of Denmark (DTU)"
+     "note": "Postdoc at Technical University of Denmark (DTU)"
     },
     {
      "name": "Pratik Mishra",
      "scholar": "https://scholar.google.com/citations?user=r7Ken68AAAAJ",
-     "note": "postdoc at IISc Bangalore"
+     "note": "Postdoc at IISc Bangalore"
     },
     {
      "name": "Pintu Gorai",
      "scholar": "https://scholar.google.com/citations?user=K7_ZgBUAAAAJ",
-     "note": "now at IIT Madras"
+     "note": "Postdoc at IIT Madras"
     },
     {
      "name": "Ritesh Kumar",
      "scholar": "https://scholar.google.com/citations?user=R9PWG8EAAAAJ",
-     "note": "now at Shri Phanishwar Nath Renu Engineering College, Araria"
+     "note": "Assistant Professor at Shri Phanishwar Nath Renu Engineering College, Araria"
     },
     {
      "name": "Sumit Dass",
      "scholar": "https://scholar.google.com/citations?user=3jIV9_kAAAAJ",
-     "note": "now at KIIT University"
+     "note": "Assistant Professor at KIIT University"
     }
    ],
    "works": [
@@ -460,7 +460,8 @@ window.SITE_CONTENT = {
    "people": [
     {
      "name": "Rishi Raj",
-     "scholar": "https://scholar.google.com/citations?user=mBV59eIAAAAJ"
+     "scholar": "https://scholar.google.com/citations?user=mBV59eIAAAAJ",
+     "note": "Professor"
     },
     {
      "name": "Md Quamar Alam",
@@ -488,7 +489,8 @@ window.SITE_CONTENT = {
    "people": [
     {
      "name": "Venugopal Arumuru",
-     "scholar": "https://scholar.google.com/citations?user=1N1daS8AAAAJ"
+     "scholar": "https://scholar.google.com/citations?user=1N1daS8AAAAJ",
+     "note": "Professor"
     }
    ],
    "works": [
@@ -504,7 +506,8 @@ window.SITE_CONTENT = {
    "people": [
     {
      "name": "Gaurav Bartarya",
-     "scholar": "https://scholar.google.com/citations?user=6txQhokAAAAJ"
+     "scholar": "https://scholar.google.com/citations?user=6txQhokAAAAJ",
+     "note": "Professor"
     }
    ],
    "works": [
@@ -523,7 +526,8 @@ window.SITE_CONTENT = {
     },
     {
      "name": "Umesh Chandra Sahoo",
-     "scholar": "https://scholar.google.com/citations?user=74l1OrkAAAAJ"
+     "scholar": "https://scholar.google.com/citations?user=74l1OrkAAAAJ",
+     "note": "Professor"
     }
    ],
    "works": [
@@ -539,7 +543,8 @@ window.SITE_CONTENT = {
    "people": [
     {
      "name": "Jan Nedoma",
-     "scholar": "https://scholar.google.com/citations?user=PGNtHzIAAAAJ"
+     "scholar": "https://scholar.google.com/citations?user=PGNtHzIAAAAJ",
+     "note": "Professor"
     }
    ],
    "works": [
@@ -555,7 +560,7 @@ window.SITE_CONTENT = {
     {
      "name": "Carlos Marques",
      "scholar": "https://scholar.google.com/citations?user=myM2tiEAAAAJ",
-     "note": "also VSB – Technical University of Ostrava"
+     "note": "Professor · also VSB – Technical University of Ostrava"
     }
    ],
    "works": [
@@ -570,22 +575,8 @@ window.SITE_CONTENT = {
    "people": [
     {
      "name": "Yosuke Mizuno",
-     "scholar": "https://scholar.google.com/citations?user=O5wt85gAAAAJ"
-    }
-   ],
-   "works": [
-    "ACS Appl. Opt. Mater. 2025"
-   ]
-  },
-  {
-   "name": "Materials Research Centre",
-   "url": "https://mrc.iisc.ac.in/",
-   "place": "Indian Institute of Science, Bangalore, India",
-   "note": "",
-   "people": [
-    {
-     "name": "Karuna Kar Nanda",
-     "scholar": "https://scholar.google.com/citations?user=-5zkO_AAAAAJ"
+     "scholar": "https://scholar.google.com/citations?user=O5wt85gAAAAJ",
+     "note": "Professor"
     }
    ],
    "works": [
