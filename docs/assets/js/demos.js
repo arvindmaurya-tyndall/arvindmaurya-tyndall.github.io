@@ -25,22 +25,39 @@
     l.appendChild(r); l.appendChild(o); st.ctl.appendChild(l);
     return r;
   }
-  function readout(st) { var o = el("output"); st.ctl.appendChild(o); return o; }
+  var TC = Object.getOwnPropertyDescriptor(Node.prototype, "textContent");
+  function readout(st) {
+    // skip DOM writes when the text has not changed (readouts are set every frame)
+    var o = el("output"), cur = ""; st.ctl.appendChild(o);
+    Object.defineProperty(o, "textContent", { configurable: true, get: function () { return cur; }, set: function (v) { v = String(v); if (v !== cur) { cur = v; TC.set.call(o, v); } } });
+    return o;
+  }
   function note(box, text) { box.appendChild(el("p", "cap", text)); }
+  /* One pending rAF per demo. The loop stops while the canvas is off screen or the tab is hidden,
+     and the canvas size is only re-checked on the first frame and after a resize. */
   function animate(st, reduce, frame) {
-    var vis = true, last = 0;
-    if ("IntersectionObserver" in window) new IntersectionObserver(function (e) { vis = e[0].isIntersecting; }).observe(st.c);
-    window.addEventListener("resize", function () { st.fit(); frame(last / 1000, true); });
+    var vis = true, last = 0, raf = 0, sized = false;
     function ensure() {
       var want = Math.round(st.c.getBoundingClientRect().width * Math.min(2, window.devicePixelRatio || 1));
       if (want > 2 && Math.abs(want - st.c.width) > 1) st.fit();
       return want > 2;
     }
-    if (reduce) {
-      var once = function () { if (ensure()) frame(0, true); else requestAnimationFrame(once); };
-      requestAnimationFrame(once); return;
+    function running() { return vis && !document.hidden; }
+    function loop(ts) {
+      raf = 0; if (!running()) return;
+      if (!sized) sized = ensure();
+      if (sized) { last = ts; frame(ts / 1000, false); }
+      raf = requestAnimationFrame(loop);
     }
-    (function loop(ts) { if (vis && !document.hidden && ensure()) { last = ts; frame(ts / 1000, false); } requestAnimationFrame(loop); })(0);
+    function start() { if (!raf && running()) raf = requestAnimationFrame(reduce ? once : loop); }
+    function stop() { if (raf) { cancelAnimationFrame(raf); raf = 0; } }
+    function once() { raf = 0; if (ensure()) { sized = true; frame(0, true); } else raf = requestAnimationFrame(once); }
+    function resized() { st.fit(); sized = st.c.getBoundingClientRect().width > 2; if (sized && (reduce || !running())) frame(reduce ? 0 : last / 1000, true); }
+    if ("IntersectionObserver" in window) new IntersectionObserver(function (e) { vis = e[e.length - 1].isIntersecting; if (vis && !reduce) start(); else if (!reduce) stop(); }).observe(st.c);
+    if ("ResizeObserver" in window) new ResizeObserver(resized).observe(st.c); else window.addEventListener("resize", resized);
+    document.addEventListener("visibilitychange", function () { if (document.hidden) stop(); else if (!reduce) start(); });
+    if (reduce) { raf = requestAnimationFrame(once); return; }
+    start();
   }
   function axes(st, xl, yl) {
     var g = st.g, s = st.s;
@@ -59,25 +76,323 @@
 
   var Demos = {};
 
-  /* Vernier effect: sum of sensing and reference spectra, with the beat envelope */
+  /* Reconfigurable cascaded fibre interferometer: nanoscale (Vernier) and microscale (single-cavity) operation.
+     Both air-gap cavities stay in series (source, circulator, reference cavity, circulator, sensing cavity, interrogator).
+     Spectrum R_C = R_R + R_S with R = cos(4πL/λ). Nanoscale: FSR_R = 1.450 nm, FSR_S = 1.356 nm (L_S = 885.87 µm), δ = 0.094 nm,
+     M = FSR_R/δ ≈ 15.4, envelope period FSR_R·FSR_S/δ ≈ 20.9 nm; the envelope dip moves M·λ·ΔL/L_S (≈ 27 pm/nm).
+     Microscale: the reference mirror moves back, FSR_R becomes very small so δ ≈ FSR_S, the Vernier envelope fades
+     and the spectrum behaves as that of the sensing cavity alone; L_S = λiλi+1 / 2n·FSR_S (1–1000 µm, 0.2 µm). */
   Demos.vernier = function (box, reduce) {
-    var st = setup(box, "Simulated Vernier spectrum showing a fast fringe pattern modulated by a slow envelope");
-    var fsrS = 1.0, fsrR = 1.1, shift = 0, mo = readout(st);
-    slider(st, "Reference FSR", 0.8, 1.25, 0.005, fsrR, function (v) { return (v / fsrS).toFixed(3) + "×"; }, function (v) { fsrR = v; });
-    slider(st, "Cavity change", 0, 1, 0.005, 0, function (v) { return (v * 100).toFixed(0) + " nm"; }, function (v) { shift = v; });
-    note(box, "Two combs with slightly different fringe spacing beat to form a slow envelope. A small shift in the sensing comb moves the envelope M times further, where M = FSR_ref / |FSR_ref − FSR_sens|. The virtual approach computes the reference comb in software.");
-    var span = 40;
-    animate(st, reduce, function (time) {
-      var drift = reduce ? 0 : 0.12 * Math.sin(time * 0.8);
-      var d = (shift + drift) * fsrS * 0.5;
-      axes(st, "wavelength →", "transmission");
-      var a = function (u) { return 2 * Math.PI * (u * span - d) / fsrS; }, b = function (u) { return 2 * Math.PI * (u * span) / fsrR; };
-      var y0 = st.H * 0.55, ys = st.H * 0.2;
-      plot(st, function (u) { return Math.cos(a(u)) + Math.cos(b(u)); }, "rgba(79,209,224,.75)", 1, y0, ys);
-      plot(st, function (u) { return Math.abs(2 * Math.cos((a(u) - b(u)) / 2)); }, AMBER, 2.2, y0, ys);
-      var M = fsrR / Math.max(1e-3, Math.abs(fsrR - fsrS));
-      mo.textContent = "M ≈ " + (M > 999 ? "∞" : M.toFixed(1));
+    box.classList.add("tall", "xxxtall");
+    var st = setup(box, "Two fibre cavities in series. In nanoscale mode their fringe combs have nearly equal spacing and form a slow envelope whose dip moves about 15 times further than a single fringe, resolving 10 nanometre steps of the target. In microscale mode the reference mirror moves back, the envelope washes out, and the fringe spacing of the sensing cavity gives its absolute length over micrometres to a millimetre.");
+    var LAM = 1550, FSRR = 1.45, LR0 = LAM * LAM / (2 * FSRR), LFAR = 10e6, LSREF = 885.87e3, SIGW = 0.08298, SIGL = 200 / 3;
+    var B0 = 1525, B1 = 1570, DIPA = 1534, DIPB = 1566, RES = 0.175;
+    var del = 0.094, fsrS, LS0, LRv, D, kD, M, S, Sx, rangeV, lod;
+    function config() { // δ is set with the sensing cavity length for a fixed FSR_R
+      fsrS = FSRR - del; LS0 = LAM * LAM / (2 * fsrS);
+      kD = Math.max(0, Math.round(2 * (LS0 - LR0) / DIPA - 0.5)); D = (kD + 0.5) * DIPA / 2; LRv = LS0 - D; // fine trim (< 1 µm) puts the tracked dip near 1534 nm
+      M = FSRR / del; S = M * LAM / LS0; Sx = DIPA / D; rangeV = Math.min(1000, (DIPB - DIPA) / Sx); lod = 3 * SIGW / S;
+    }
+    config();
+    function vmax() { return Math.floor(rangeV / 10 + 1e-6) * 10; }
+    function vis(fsr) { var x = Math.PI * RES / fsr; return Math.exp(-x * x / (4 * Math.LN2)); } // fringe visibility after the interrogator's ~175 pm resolution
+    function ease(x) { x = Math.max(0, Math.min(1, x)); return 0.5 - 0.5 * Math.cos(Math.PI * x); }
+    function LRof(u) { return u <= 0 ? LRv : LRv * Math.pow(LFAR / LRv, ease(u)); }
+
+    /* automatic sequence */
+    var T10 = 0.8, DT10 = 0.9, DT100 = 0.6, TR = 2.5, DTU = 0.6, NU = 18;
+    function microStep(j) { return j <= 1 ? j : j <= 10 ? 2 - j : j - 18; } // ×100 µm: up to ~987 µm, down to ~87 µm, back to rest
+    function seq() {
+      var n100 = Math.max(0, Math.floor(vmax() / 100)), t100 = T10 + 5 * DT10, tV = t100 + n100 * DT100 + 0.8, tU0 = tV + TR + 0.4, tU1 = tU0 + NU * DTU + 0.4;
+      return { n100: n100, t100: t100, tV: tV, tU0: tU0, tU1: tU1, total: tU1 + TR };
+    }
+    function sim(tc, o) {
+      var q = seq(), top = LS0 + (q.n100 ? 100 * q.n100 : 50);
+      if (tc < q.tV) {
+        var dl = 0; o.k = 0;
+        if (tc >= T10 && tc < q.t100) { o.k = Math.min(5, Math.floor((tc - T10) / DT10) + 1); dl = 10 * o.k; }
+        else if (tc >= q.t100) { o.k = 5 + Math.min(q.n100, Math.floor((tc - q.t100) / DT100) + 1); dl = q.n100 ? 100 * (o.k - 5) : 50; }
+        o.u = 0; o.L = LS0 + dl; return o;
+      }
+      o.k = 0;
+      if (tc < q.tV + TR) { o.u = (tc - q.tV) / TR; o.L = top; return o; }
+      if (tc < q.tU1) {
+        var j = tc < q.tU0 - 0.4 ? 0 : Math.min(NU, Math.floor((tc - (q.tU0 - 0.4)) / DTU) + 1);
+        o.u = 1; o.L = (j === NU ? LS0 : top) + 100e3 * microStep(j); return o;
+      }
+      o.u = 1 - (tc - q.tU1) / TR; o.L = LS0; return o;
+    }
+
+    /* controls */
+    var auto = true, u = 0, uT = 0, mode = 0, L = LS0, stepK = 0, t0 = -1, lastT = 0, lastPos = "", lastRo = "", SIM = { u: 0, L: LS0, k: 0 };
+    var seg = el("div", "seg"); seg.setAttribute("role", "group"); seg.setAttribute("aria-label", "Operating mode");
+    var btns = [["auto", "Automatic"], ["v", "Nanoscale"], ["s", "Microscale"]].map(function (b) {
+      var x = el("button", null, b[1]); x.type = "button"; x.setAttribute("data-k", b[0]); seg.appendChild(x); return x;
     });
+    st.ctl.appendChild(seg);
+    var pos = slider(st, "Target shift", 0, 1000, 10, 0, function (v) { return mode ? (v / 1000).toFixed(1) + " µm" : v.toFixed(0) + " nm"; }, function (v) {
+      auto = false; L = mode ? v : LS0 + Math.min(v, vmax()); sync(); redraw();
+    });
+    var posOut = pos.nextSibling, posLab = pos.previousSibling;
+    var det = slider(st, "Detuning δ", 0.04, 0.44, 0.002, del, function (v) { return v.toFixed(3) + " nm"; }, function (v) {
+      var dl = L - LS0; del = v; config(); pos.max = vmax(); L = LS0 + Math.min(Math.max(0, dl), vmax()); lastPos = ""; nH = 0; sync(); redraw();
+    });
+    var ro = readout(st); ro.className = "wide";
+    note(box, "Two air-gap fibre cavities are read in series: a reference cavity on a stage and a sensing cavity formed by the target. In nanoscale mode their fringe spacings are 1.450 and 1.356 nm, so δ = 0.094 nm and the sum shows an envelope of period about 20.9 nm. Its dip moves M ≈ 15.4 times further than one fringe, about 27 pm against 1.75 pm per nm, resolving 10 nm steps up to 1000 nm. In microscale mode the reference cavity is lengthened until δ approaches FSR_S, the envelope fades, and the fringe spacing gives the length, 1 to 1000 µm at 0.2 µm. Motion is enlarged, the 10 mm reference gap is illustrative, and the noise is simulated.");
+
+    /* history of set and measured values (30 samples/s, last 12 s), preallocated */
+    var NH = 360, hT = new Float64Array(NH), hSet = new Float64Array(NH), hMe = new Float64Array(NH), nH = 0, iH = 0, nextS = 0;
+    function push(t, set, me) { hT[iH] = t; hSet[iH] = set; hMe[iH] = me; iH = (iH + 1) % NH; if (nH < NH) nH++; }
+    function sample(t) { if (mode) push(t, L / 1000, (L + SIGL * gauss()) / 1000); else push(t, L - LS0, (L - LS0) + SIGW / Sx * gauss()); }
+
+    function setMode(m) {
+      if (m === mode) return; mode = m; nH = 0; lastPos = "";
+      if (mode) { pos.min = 50e3; pos.max = 1000e3; pos.step = 200; posLab.textContent = "Cavity length"; pos.setAttribute("aria-label", "Cavity length"); det.disabled = true; }
+      else { pos.min = 0; pos.max = vmax(); pos.step = 10; posLab.textContent = "Target shift"; pos.setAttribute("aria-label", "Target shift"); det.disabled = false; }
+    }
+    function sync() {
+      var v = mode ? Math.round(L / 200) * 200 : Math.round(L - LS0), sv = String(v);
+      if (sv !== lastPos) { lastPos = sv; pos.value = sv; posOut.textContent = mode ? (L / 1000).toFixed(1) + " µm" : v.toFixed(0) + " nm"; }
+      det.disabled = mode === 1 || (u > 0.001 && u < 0.999);
+      for (var i = 0; i < 3; i++) { var k = btns[i].getAttribute("data-k"), on = k === "auto" ? auto : !auto && (k === "s") === (uT === 1); btns[i].setAttribute("aria-pressed", on ? "true" : "false"); }
+    }
+    btns.forEach(function (b) {
+      b.addEventListener("click", function () {
+        var k = b.getAttribute("data-k");
+        if (k === "auto") { auto = true; t0 = -1; if (reduce) { sim(T10 + 3.3 * DT10, SIM); u = uT = 0; setMode(0); L = SIM.L; } }
+        else {
+          auto = false; uT = k === "s" ? 1 : 0;
+          if (uT === 0 && mode === 1) L = LS0;
+          if (reduce) {
+            u = uT; setMode(uT); nH = 0;
+            if (uT) { var q = seq(); for (var tq2 = q.tU0 - 0.4; tq2 <= q.tU0 + 4.5 * DTU; tq2 += 1 / 30) { sim(tq2, SIM); L = SIM.L; sample(tq2); } lastT = tq2; }
+            else L = LS0;
+          }
+        }
+        sync(); redraw();
+      });
+    });
+    var frameFn = null;
+    function redraw() { if (reduce && frameFn) { lastT += 1 / 30; sample(lastT); frameFn(lastT, true); } }
+    sync();
+    if (reduce) { // static frame: nanoscale mode during the 10 nm staircase, history filled from the sequence
+      for (var tq = 0; tq <= T10 + 3.3 * DT10; tq += 1 / 30) { sim(tq, SIM); L = SIM.L; stepK = SIM.k; sample(tq); }
+      lastT = tq; sync();
+    }
+
+    function frameBox(g, s, r, title, right, rc) {
+      g.strokeStyle = GRID; g.lineWidth = 1; g.strokeRect(r[0] + 0.5, r[1] + 0.5, r[2] - 1, r[3] - 1);
+      g.fillStyle = TXT; mono(g, s, 10.5); g.fillText(title, r[0] + 8 * s, r[1] + 15 * s);
+      if (right) { mono(g, s, 9.5); g.fillStyle = rc || AMBER; g.fillText(right, r[0] + r[2] - g.measureText(right).width - 8 * s, r[1] + 15 * s); }
+    }
+    function path(g, a) { g.beginPath(); g.moveTo(a[0], a[1]); for (var i = 2; i < a.length; i += 2) g.lineTo(a[i], a[i + 1]); g.stroke(); }
+    function niceStep(x) { var p = Math.pow(10, Math.floor(Math.log(x) / Math.LN10)), m = [1, 2, 2.5, 5, 10]; for (var i = 0; i < 5; i++) if (m[i] * p >= x - 1e-9) return m[i] * p; return 10 * p; }
+    function rtext(g, t, x, y) { g.fillText(t, x - g.measureText(t).width, y); }
+    var P1 = [0, 0, 0, 0], P2 = [0, 0, 0, 0, 0, 0];
+
+    frameFn = function (time) {
+      var dt = Math.min(0.05, Math.max(0, time - lastT));
+      if (!reduce) {
+        lastT = time;
+        if (auto) { if (t0 < 0) t0 = time; sim((time - t0) % seq().total, SIM); u = SIM.u; uT = u > 0.5 ? 1 : 0; L = SIM.L; stepK = SIM.k; }
+        else { if (u < uT) u = Math.min(uT, u + dt / TR); else if (u > uT) u = Math.max(uT, u - dt / TR); stepK = 0; }
+        if (u >= 0.5 && mode === 0) setMode(1); else if (u < 0.5 && mode === 1) { setMode(0); if (!auto) L = LS0; }
+        sync();
+        if (time >= nextS && (u < 0.001 || u > 0.999)) { sample(time); nextS = time + 1 / 30; }
+      }
+      var g = st.g, s = st.s, W = st.W, H = st.H, wide = W / s >= 520, nar = W / s < 340, gap = 8 * s, A, B, C, E, fs = wide ? 10 : 9;
+      var LR = LRof(u), fsrRn = u <= 0 ? FSRR : LAM * LAM / (2 * LR), vR = vis(fsrRn), vS = vis(LAM * LAM / (2 * L)), aV = 1 - ease(u), aS = ease(u), dL = L - LS0;
+      var stable = u < 0.001 ? 0 : u > 0.999 ? 1 : -1;
+      g.fillStyle = "#050c17"; g.fillRect(0, 0, W, H);
+      if (wide) { A = [0, 0, W, H * 0.3]; B = [0, H * 0.3 + gap, W, H * 0.4 - gap]; C = [0, H * 0.7 + gap, W * 0.58 - gap / 2, H * 0.3 - gap]; E = [W * 0.58 + gap / 2, H * 0.7 + gap, W * 0.42 - gap / 2, H * 0.3 - gap]; }
+      else { A = [0, 0, W, H * 0.25]; B = [0, H * 0.25 + gap, W, H * 0.37 - gap]; C = [0, H * 0.62 + gap, W, H * 0.18 - gap]; E = [0, H * 0.8 + gap, W, H * 0.2 - gap]; }
+
+      /* ---------- A: optical layout, both cavities always in series ---------- */
+      var mtxt = stable === 0 ? (wide ? "nanoscale mode · FSR_R ≈ FSR_S" : "nanoscale · Vernier") : stable === 1 ? (wide ? "microscale mode · δ ≈ FSR_S" : "microscale · single cavity") : (wide ? "reconfiguring · reference mirror moving" : "reconfiguring");
+      frameBox(g, s, A, wide ? "two cavities in series" : "layout", mtxt, stable === 1 ? CYAN : AMBER);
+      var ax = A[0], ay = A[1], aw = A[2], ah = A[3], cy = ay + ah * 0.55, yR = ay + ah * 0.32, yS = ay + ah * 0.8;
+      mono(g, s, 8.5); var srcW = wide ? Math.max(g.measureText("broadband").width, g.measureText("source").width) : g.measureText("SLED").width;
+      var intW = g.measureText("interrogator").width; mono(g, s, 8); intW = Math.max(intW, g.measureText("1525–1570 nm").width);
+      var xL0 = ax + 8 * s, xL1 = xL0 + srcW + 12 * s, xC1 = Math.max(ax + aw * 0.19, xL1 + 22 * s), xC2 = ax + aw * 0.6, xI1 = ax + aw - 8 * s, xI0 = Math.min(ax + aw * 0.8, xI1 - intW - 12 * s), cr = 9 * s;
+      var gBase = aw * (wide ? 0.08 : 0.1), tR = xC1 + aw * 0.06, tS = xC2 + aw * 0.06;
+      var farPx = aw * (wide ? 0.13 : 0.12), gR = gBase * LRv / LSREF + farPx * Math.log(LR / LRv) / Math.log(LFAR / LRv);
+      var gS = mode ? gBase * L / LSREF : gBase * (LS0 / LSREF + 0.3 * dL / 1000);
+      var flow = -((reduce ? 0 : time) * 26 * s) % (12 * s);
+      function fibre(a) {
+        g.lineCap = "round"; g.strokeStyle = "rgba(79,209,224,.5)"; g.lineWidth = 2 * s; path(g, a);
+        g.setLineDash([3 * s, 9 * s]); g.lineDashOffset = flow; g.strokeStyle = "#e9fbff"; g.lineWidth = 1.5 * s; path(g, a); g.setLineDash([]);
+      }
+      P1[0] = xL1; P1[1] = cy; P1[2] = xC1 - cr; P1[3] = cy; fibre(P1);
+      P1[0] = xC1 + cr; P1[2] = xC2 - cr; fibre(P1);
+      P1[0] = xC2 + cr; P1[2] = xI0; fibre(P1);
+      P2[0] = xC1; P2[1] = cy - cr; P2[2] = xC1; P2[3] = yR; P2[4] = tR - 14 * s; P2[5] = yR; fibre(P2);
+      P2[0] = xC2; P2[1] = cy + cr; P2[3] = yS; P2[2] = xC2; P2[4] = tS - 14 * s; P2[5] = yS; fibre(P2);
+      g.fillStyle = "#1a2c44"; g.fillRect(xL0, cy - 13 * s, xL1 - xL0, 26 * s); g.fillRect(xI0, cy - 16 * s, xI1 - xI0, 32 * s);
+      g.fillStyle = TXT; mono(g, s, fs - 0.5); g.textAlign = "center";
+      mono(g, s, 8.5); if (wide) { g.fillText("broadband", (xL0 + xL1) / 2, cy - 2 * s); g.fillText("source", (xL0 + xL1) / 2, cy + 9 * s); } else g.fillText("SLED", (xL0 + xL1) / 2, cy + 3 * s);
+      mono(g, s, 8.5); g.fillText("interrogator", (xI0 + xI1) / 2, cy - 3 * s); mono(g, s, 8); g.fillText("1525–1570 nm", (xI0 + xI1) / 2, cy + 9 * s);
+      for (var ci = 0; ci < 2; ci++) {
+        var xc = ci ? xC2 : xC1;
+        g.fillStyle = "#0b1626"; g.strokeStyle = TXT; g.lineWidth = 1.2 * s; g.beginPath(); g.arc(xc, cy, cr, 0, 7); g.fill(); g.stroke();
+        g.strokeStyle = CYAN; g.beginPath(); g.arc(xc, cy, cr - 3.5 * s, -2.4, 0.6); g.stroke();
+        g.fillStyle = TXT; mono(g, s, 8); g.fillText(ci ? "C2" : "C1", xc, cy + 3 * s);
+      }
+      g.textAlign = "left";
+      function cavity(xt, y, gp, light, stageW) {
+        g.fillStyle = "#9fb6c9"; g.fillRect(xt - 14 * s, y - 4 * s, 14 * s, 8 * s);
+        g.fillStyle = "rgba(79,209,224," + (0.08 + 0.2 * light).toFixed(3) + ")"; g.fillRect(xt, y - 3 * s, gp, 6 * s);
+        g.fillStyle = "#1f3047"; g.fillRect(xt - 2 * s, y + 13 * s, stageW, 4 * s);                 // stage rail
+        g.fillStyle = "#d9e3ee"; g.fillRect(xt + gp, y - 11 * s, 3.5 * s, 22 * s);                  // mirror or sample
+        g.fillStyle = "#30465f"; g.fillRect(xt + gp + 3.5 * s, y - 9 * s, 9 * s, 22 * s);             // carriage
+      }
+      cavity(tR, yR, gR, vR, gBase * LRv / LSREF + farPx + 16 * s);
+      cavity(tS, yS, gS, vS, gBase * 1.2 + 14 * s);
+      if (LR > 1.3 * LRv) { // break marks: the long reference gap is not to scale
+        var bx0 = tR + gR * 0.55; g.strokeStyle = TXT; g.lineWidth = 1.2 * s; g.beginPath();
+        g.moveTo(bx0 - 4 * s, yR + 6 * s); g.lineTo(bx0, yR - 6 * s); g.moveTo(bx0 + 1 * s, yR + 6 * s); g.lineTo(bx0 + 5 * s, yR - 6 * s); g.stroke();
+      }
+      mono(g, s, fs - 0.5);
+      var lr = LR < 2e6 ? (LR / 1000).toFixed(1) + " µm" : (LR / 1e6).toFixed(1) + " mm";
+      g.fillStyle = TXT; g.fillText((wide ? "reference cavity · L_R ≈ " : "ref. L_R ≈ ") + lr + (wide ? " · FSR_R " + fsrRn.toFixed(3) + " nm" : ""), tR - 14 * s, yR - 15 * s);
+      var sl = wide ? "sensing cavity · target on nano stage" : "sensing cavity";
+      var lt = mode ? "L_S = " + (L / 1000).toFixed(1) + " µm" : "L_S ≈ " + (LS0 / 1000).toFixed(2) + " µm + " + dL.toFixed(0) + " nm";
+      var lx = tS + gS + 18 * s;
+      if (wide && lx + 250 * s < xI1) { g.fillText(sl, lx, yS - 3 * s); g.fillStyle = mode ? CYAN : AMBER; g.fillText(lt, lx, yS + 10 * s); if (!mode) { g.fillStyle = "rgba(230,237,246,.5)"; mono(g, s, 9); g.fillText("motion enlarged", lx, yS + 22 * s); } }
+      else { rtext(g, sl, xC2 - 8 * s, yS - 3 * s); g.fillStyle = mode ? CYAN : AMBER; rtext(g, lt, xC2 - 8 * s, yS + 10 * s); }
+
+      /* ---------- B: spectra, R_C = R_R + R_S ---------- */
+      var bx = B[0] + 10 * s, bw = B[2] - 20 * s, NPX = Math.max(2, Math.round(bw)), X = function (l) { return bx + (l - B0) / (B1 - B0) * bw; };
+      function curve(f, top, hgt, color, w) {
+        g.strokeStyle = color; g.lineWidth = w * s; g.beginPath();
+        for (var i = 0; i <= NPX; i++) { var l = B0 + (B1 - B0) * i / NPX, y = top + hgt * (1 - f(l)); i ? g.lineTo(bx + bw * i / NPX, y) : g.moveTo(bx, y); }
+        g.stroke();
+      }
+      var pR = 4 * Math.PI * LR, pS = 4 * Math.PI * L, pS0 = 4 * Math.PI * LS0;
+      var dip0 = 2 * D / (kD + 0.5), dip = 2 * (D + dL) / (kD + 0.5), dlS = 1550 * dL / LS0, dlC = dip - dip0, fsrC = dip * dip / (2 * (D + dL)), fsrC0 = FSRR * fsrS / del;
+      var inS = dip + fsrC / 2 <= B1 - 1 ? dip + fsrC / 2 : dip - fsrC / 2, band = bw * FSRR / (B1 - B0);
+      frameBox(g, s, B, wide ? "reflection spectra · R_C = R_R + R_S" : "spectra · R_C = R_R + R_S", null);
+      mono(g, s, 9); g.fillStyle = "rgba(230,237,246,.5)";
+      g.fillText("1525 nm", bx, B[1] + B[3] - 5 * s); rtext(g, "1570 nm", bx + bw, B[1] + B[3] - 5 * s);
+      var bandLab = aV > 0.5 && dip > B0 + 2 && dip < B1 - 2, near = function (l) { return Math.abs(X(l) - X(1550)) < 44 * s; };
+      g.textAlign = "center"; if (!(bandLab && (near(dip) || near(inS)))) g.fillText("1550", X(1550), B[1] + B[3] - 5 * s); g.textAlign = "left";
+      var top0 = B[1] + 22 * s, hAll = B[3] - 40 * s, rs = hAll * 0.25, r1 = top0, r2 = r1 + rs, r3 = r2 + rs, h3 = hAll - 2 * rs, ch = rs - 15 * s;
+      // comb bands: out of step at the dip, in step half an envelope period away (nanoscale mode)
+      if (aV > 0.02) {
+        g.globalAlpha = aV;
+        if (dip > B0 && dip < B1) { g.fillStyle = "rgba(242,160,61,.10)"; g.fillRect(X(dip) - band / 2, r1 + 2 * s, band, hAll - 4 * s); }
+        if (inS > B0 && inS < B1) { g.fillStyle = "rgba(79,209,224,.07)"; g.fillRect(X(inS) - band / 2, r1 + 2 * s, band, hAll - 4 * s); }
+        g.globalAlpha = 1;
+      }
+      curve(function (l) { return 0.5 + 0.5 * vR * Math.cos(pR / l); }, r1 + 12 * s, ch, "rgba(230,237,246,.6)", 1);
+      curve(function (l) { return 0.5 + 0.5 * vS * Math.cos(pS / l); }, r2 + 12 * s, ch, CYAN, 1);
+      var t3 = r3 + 14 * s, hh3 = h3 - 18 * s;
+      curve(function (l) { return 0.5 + 0.25 * (vR * Math.cos(pR / l) + vS * Math.cos(pS / l)); }, t3, hh3, "rgba(79,209,224,.75)", 1);
+      function env(sg, base) { return function (l) { var c = Math.cos((base ? pS0 : pS) / l - pR / l); return 0.5 + sg * 0.25 * Math.sqrt(Math.max(0, vR * vR + vS * vS + 2 * vR * vS * c)); }; }
+      g.setLineDash([5 * s, 4 * s]);
+      if (aV > 0.02 && Math.abs(dL) > 0.5) { g.globalAlpha = aV; curve(env(1, true), t3, hh3, "rgba(230,237,246,.4)", 1); g.globalAlpha = 1; }
+      curve(env(1, false), t3, hh3, AMBER, 1.8); curve(env(-1, false), t3, hh3, "rgba(242,160,61,.55)", 1.2);
+      g.setLineDash([]);
+      mono(g, s, 9.5); g.fillStyle = TXT;
+      g.fillText((nar ? "reference · FSR_R " : "reference comb · FSR_R ") + fsrRn.toFixed(3) + " nm" + (vR < 0.2 ? (nar ? " · weak" : " · fine, weak fringes") : ""), bx, r1 + 8 * s);
+      g.fillText((nar ? "sensing · " : "sensing comb · FSR_S ") + (LAM * LAM / (2 * L)).toFixed(3) + " nm", bx, r2 + 8 * s);
+      g.fillText(aV > 0.5 ? (wide ? "sum · fine fringes, dashed envelope, period " + fsrC0.toFixed(1) + " nm" : "sum · period " + fsrC0.toFixed(1) + " nm") : (wide ? "sum · envelope faded, single-cavity fringes" : nar ? "sum · single cavity" : "sum · single-cavity fringes"), bx, r3 + 8 * s);
+      if (aV > 0.02) {
+        g.globalAlpha = aV;
+        mono(g, s, 9); g.textAlign = "center"; var yAx = B[1] + B[3] - 5 * s, edge = function (l) { return X(l) > bx + 70 * s && X(l) < bx + bw - 70 * s; };
+        if (bandLab && edge(dip)) { g.fillStyle = "rgba(242,160,61,.95)"; g.fillText("out of step", X(dip), yAx); }
+        if (inS > B0 && inS < B1 && edge(inS)) { g.fillStyle = "rgba(79,209,224,.95)"; g.fillText("in step", X(inS), yAx); }
+        g.textAlign = "left";
+        var mo = Math.round(2 * LS0 / 1552), fr0 = 2 * LS0 / mo, fr1 = 2 * L / mo;   // one sensing fringe: rest and now
+        g.strokeStyle = "rgba(230,237,246,.5)"; g.lineWidth = 1; g.setLineDash([2 * s, 2 * s]); g.beginPath(); g.moveTo(X(fr0), r2 + 11 * s); g.lineTo(X(fr0), r2 + 12 * s + ch); g.stroke(); g.setLineDash([]);
+        g.strokeStyle = "#fff"; g.lineWidth = 1.5 * s; g.beginPath(); g.moveTo(X(fr1), r2 + 11 * s); g.lineTo(X(fr1), r2 + 12 * s + ch); g.stroke();
+        var yb = t3 + hh3, xd = X(Math.min(B1, dip)), ya = t3 + hh3 * 0.62;
+        g.strokeStyle = "rgba(230,237,246,.5)"; g.lineWidth = 1; g.setLineDash([2 * s, 2 * s]); g.beginPath(); g.moveTo(X(dip0), t3); g.lineTo(X(dip0), yb); g.stroke(); g.setLineDash([]);
+        g.fillStyle = AMBER; g.beginPath(); g.moveTo(xd, yb - 4 * s); g.lineTo(xd - 4.5 * s, yb + 4 * s); g.lineTo(xd + 4.5 * s, yb + 4 * s); g.closePath(); g.fill();
+        if (xd - X(dip0) > 8 * s) { g.strokeStyle = AMBER; g.lineWidth = 1.5 * s; g.beginPath(); g.moveTo(X(dip0), ya); g.lineTo(xd - 3 * s, ya); g.moveTo(xd - 7 * s, ya - 3 * s); g.lineTo(xd - 3 * s, ya); g.lineTo(xd - 7 * s, ya + 3 * s); g.stroke(); }
+        mono(g, s, 9.5); g.fillStyle = "#fff"; rtext(g, (nar ? "Δλ_S " : "fringe Δλ_S ") + dlS.toFixed(3) + " nm", bx + bw, r2 + 8 * s);
+        g.fillStyle = AMBER; rtext(g, (wide ? "envelope dip Δλ_C " : "dip Δλ_C ") + dlC.toFixed(2) + " nm", bx + bw, r3 + 8 * s);
+        g.globalAlpha = 1;
+      }
+      if (aS > 0.02) { // microscale: two consecutive dips of the sum give FSR_S and L_S
+        g.globalAlpha = aS;
+        var mm = Math.floor(2 * L / 1550 - 0.5), la = 2 * L / (mm + 0.5), lb = 2 * L / (mm + 1.5); // two dips straddling 1550 nm
+        var fsr = la - lb, xa = X(lb), xb = X(la), yt = t3 + 2 * s;
+        g.strokeStyle = CYAN; g.lineWidth = 1.4 * s; g.setLineDash([3 * s, 3 * s]); g.beginPath(); g.moveTo(xa, yt); g.lineTo(xa, t3 + hh3 + 2 * s); g.moveTo(xb, yt); g.lineTo(xb, t3 + hh3 + 2 * s); g.stroke(); g.setLineDash([]);
+        g.beginPath(); g.moveTo(xa, yt); g.lineTo(xb, yt); g.stroke();
+        mono(g, s, 9.5); g.fillStyle = CYAN; var ft = "FSR " + fsr.toFixed(3) + " nm", fx = xb + 6 * s; if (fx + g.measureText(ft).width > bx + bw) fx = xa - g.measureText(ft).width - 6 * s; g.fillText(ft, fx, yt + 10 * s);
+        g.fillText("λi", xa - g.measureText("λi").width - 3 * s, t3 + hh3 + 2 * s); g.fillText("λi+1", xb + 3 * s, t3 + hh3 + 2 * s);
+        rtext(g, (wide ? "L_S = λi·λi+1 / 2·FSR = " : "L_S = ") + (la * lb / (2 * fsr) / 1000).toFixed(1) + " µm", bx + bw, r3 + 8 * s);
+        g.globalAlpha = 1;
+      }
+
+      /* ---------- C: tracked value against time ---------- */
+      frameBox(g, s, C, mode ? "length from fringe spacing" : "shift from envelope dip", null);
+      var cx = C[0] + 50 * s, cw = C[2] - 60 * s, ctop = C[1] + 40 * s, chh = C[3] - 60 * s, win = 12, tNow = lastT, lo = 1e9, hi = -1e9, k, j;
+      for (k = 0; k < nH; k++) { j = (iH - 1 - k + NH) % NH; if (tNow - hT[j] > win) break; if (hSet[j] < lo) lo = hSet[j]; if (hSet[j] > hi) hi = hSet[j]; }
+      if (hi < lo) { lo = mode ? L / 1000 : dL; hi = lo; }
+      var mins = mode ? 50 : 40; if (hi - lo < mins) { var mv = (lo + hi) / 2; lo = mv - mins / 2; hi = mv + mins / 2; }
+      var tstep = niceStep((hi - lo) / 2); lo = Math.floor(lo / tstep + 1e-9) * tstep; hi = Math.ceil(hi / tstep - 1e-9) * tstep; var nT = Math.round((hi - lo) / tstep);
+      var Yc = function (v) { return ctop + chh - (v - lo) / (hi - lo) * chh; }, Xc = function (t) { return cx + cw - (tNow - t) / win * cw; };
+      mono(g, s, 9); var un = mode ? " µm" : " nm";
+      for (k = 0; k <= nT; k++) {
+        var yy = ctop + chh * (1 - k / nT); g.strokeStyle = GRID; g.lineWidth = 1; g.beginPath(); g.moveTo(cx, yy); g.lineTo(cx + cw, yy); g.stroke();
+        if (nT <= 4 || k % 2 === 0) { g.fillStyle = "rgba(230,237,246,.55)"; rtext(g, String(Math.round(lo + k * tstep)) + (k === nT || k === 0 ? un : ""), cx - 4 * s, yy + 3.5 * s); }
+      }
+      g.fillText("last 12 s", cx, C[1] + C[3] - 6 * s);
+      function series(arr, color, w, dash) {
+        if (!nH) return; g.strokeStyle = color; g.lineWidth = w * s; if (dash) g.setLineDash(dash); g.beginPath(); var first = true;
+        for (var q2 = nH - 1; q2 >= 0; q2--) { var jj = (iH - 1 - q2 + NH) % NH; if (tNow - hT[jj] > win) continue; var xq = Xc(hT[jj]), yq = Math.max(ctop - 2 * s, Math.min(ctop + chh + 2 * s, Yc(arr[jj]))); if (first) { g.moveTo(xq, yq); first = false; } else g.lineTo(xq, yq); }
+        g.stroke(); g.setLineDash([]);
+      }
+      series(hMe, mode ? CYAN : AMBER, 1.2);
+      series(hSet, "rgba(255,255,255,.7)", 1, [3 * s, 3 * s]);
+      mono(g, s, 9.5); var lastMe = nH ? hMe[(iH - 1 + NH) % NH] : 0;
+      var ct = stable < 0 ? "reconfiguring" : mode ? "set " + (L / 1000).toFixed(1) + " · read " + lastMe.toFixed(1) + " µm" : "set " + dL.toFixed(0) + " · read " + lastMe.toFixed(0) + " nm";
+      g.fillStyle = mode ? CYAN : AMBER; g.fillText(ct, C[0] + 8 * s, C[1] + 29 * s);
+      if (!mode && auto && stepK > 0) { g.fillStyle = "rgba(230,237,246,.6)"; rtext(g, stepK <= 5 ? "10 nm steps" : "100 nm steps", C[0] + C[2] - 8 * s, C[1] + C[3] - 6 * s); }
+      if (mode && auto && stable === 1) { g.fillStyle = "rgba(230,237,246,.6)"; rtext(g, "100 µm steps", C[0] + C[2] - 8 * s, C[1] + C[3] - 6 * s); }
+
+      /* ---------- E: active mode, range, sensitivity, resolution ---------- */
+      var ex = E[0] + 8 * s, ey = E[1] + 32 * s, lh = 14 * s;
+      if (!mode) {
+        frameBox(g, s, E, wide ? "nanoscale mode · Vernier" : "nanoscale mode", null);
+        mono(g, s, 9.5);
+        var bwid = E[2] - 16 * s, full = 30, bar = function (v) { return Math.max(1.5 * s, Math.min(1, Math.abs(v) / full) * bwid); };
+        g.fillStyle = "rgba(230,237,246,.08)"; g.fillRect(ex, ey - 6 * s, bwid, 6 * s); g.fillRect(ex, ey + 18 * s, bwid, 6 * s);
+        g.fillStyle = "#fff"; g.fillRect(ex, ey - 6 * s, bar(dlS), 6 * s); g.fillStyle = AMBER; g.fillRect(ex, ey + 18 * s, bar(dlC), 6 * s);
+        g.fillStyle = TXT; g.fillText("fringe shift " + dlS.toFixed(3) + " nm", ex, ey + 11 * s);
+        g.fillText("dip shift " + dlC.toFixed(2) + " nm ≈ " + M.toFixed(1) + " × fringe", ex, ey + 35 * s);
+        var yl = ey + 35 * s + lh + 2 * s;
+        g.fillText("δ " + del.toFixed(3) + " nm · M = FSR_R/δ ≈ " + M.toFixed(1), ex, yl);
+        g.fillText("sensitivity M·λ/L_S ≈ " + (S * 1000).toFixed(1) + " pm/nm", ex, yl + lh);
+        g.fillText("range " + Math.max(10, Math.ceil(lod / 10) * 10) + "–" + vmax() + " nm · LOD 3σ/S ≈ " + lod.toFixed(0) + " nm", ex, yl + 2 * lh);
+      } else {
+        frameBox(g, s, E, wide ? "microscale mode · single cavity" : "microscale mode", null);
+        mono(g, s, 9.5);
+        var px = E[0] + E[2] * 0.6, pw = E[0] + E[2] - 10 * s - px, ptop = E[1] + 26 * s, ph = E[3] - 46 * s, fsrN = LAM * LAM / (2 * L);
+        g.fillStyle = TXT;
+        g.fillText("FSR_R " + fsrRn.toFixed(3) + " nm", ex, ey - 2 * s);
+        g.fillText("FSR_S " + fsrN.toFixed(3) + " nm", ex, ey - 2 * s + lh);
+        g.fillText("L = λiλi+1 / 2·FSR", ex, ey - 2 * s + 2 * lh);
+        g.fillText("range 1–1000 µm", ex, ey - 2 * s + 3 * lh);
+        g.fillText("resolution 0.2 µm", ex, ey - 2 * s + 4 * lh);
+        g.fillText("dFSR/dL ≈ " + (-fsrN / (L / 1000) * 1000).toFixed(1) + " pm/µm", ex, ey - 2 * s + 5 * lh);
+        var Xf = function (f) { return px + (f - 1) / 24 * pw; }, Yl = function (l) { return ptop + ph - (l - 50) / 950 * ph; };
+        g.strokeStyle = GRID; g.lineWidth = 1; g.strokeRect(px, ptop, pw, ph);
+        g.strokeStyle = "rgba(79,209,224,.7)"; g.lineWidth = 1.3 * s; g.beginPath();
+        for (k = 0; k <= 60; k++) { var lq = 50 + 950 * k / 60, fq = LAM * LAM / (2 * lq * 1000); k ? g.lineTo(Xf(fq), Yl(lq)) : g.moveTo(Xf(fq), Yl(lq)); }
+        g.stroke();
+        g.fillStyle = AMBER; g.beginPath(); g.arc(Xf(fsrN), Yl(L / 1000), 3.5 * s, 0, 7); g.fill();
+        mono(g, s, 8.5); g.fillStyle = "rgba(230,237,246,.55)"; rtext(g, "L 50–1000 µm", px + pw - 4 * s, ptop + 11 * s);
+        rtext(g, "FSR 1–25 nm", px + pw, ptop + ph + 11 * s);
+      }
+
+      var rt = stable < 0 ? "Reconfiguring: reference mirror moving, L_R " + lr
+        : mode ? "Microscale mode · L_S " + (L / 1000).toFixed(1) + " µm · FSR_S " + (LAM * LAM / (2 * L)).toFixed(3) + " nm · range 1–1000 µm · resolution 0.2 µm"
+        : "Nanoscale mode · shift " + dL.toFixed(0) + " nm · envelope dip " + dlC.toFixed(2) + " nm · M " + M.toFixed(1) + " · " + (S * 1000).toFixed(1) + " pm/nm · range up to " + vmax() + " nm";
+      if (rt !== lastRo) { lastRo = rt; ro.textContent = rt; }
+    };
+    animate(st, reduce, frameFn);
   };
 
   /* Acoustic-to-optical conversion in the metal-diaphragm cavity hydrophone (after Fig. 1 of Maurya et al., APL Eng. Phys. 2026):

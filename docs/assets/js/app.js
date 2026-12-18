@@ -4,10 +4,11 @@
   /* open at the top on every load or refresh, unless the address points to a section */
   if ("scrollRestoration" in history) history.scrollRestoration = "manual";
   if (!location.hash) {
-    var toTop = function () { var h = document.documentElement, b = h.style.scrollBehavior; h.style.scrollBehavior = "auto"; window.scrollTo(0, 0); h.style.scrollBehavior = b; };
-    toTop(); window.addEventListener("load", toTop); window.addEventListener("pageshow", function (e) { if (e.persisted) toTop(); });
+    var toTop = function () { window.scrollTo({ top: 0, left: 0, behavior: "instant" }); };
+    window.addEventListener("pageshow", function (e) { if (e.persisted) toTop(); });
   }
-  var C = window.SITE_CONTENT || {};
+  if (!window.SITE_CONTENT) return; // retain the static records on a failed request
+  var C = window.SITE_CONTENT;
   var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   function $(id) { return document.getElementById(id); }
@@ -44,12 +45,33 @@
   /* simple bindings */
   document.querySelectorAll("[data-bind]").forEach(function (n) {
     var v = get(n.getAttribute("data-bind"));
-    if (typeof v === "string" && v) n.textContent = v;
+    if (typeof v === "string" && v && n.textContent !== v) n.textContent = v;
   });
   if (C.site && C.site.name) document.title = C.site.name + " · Fibre-optic sensing and DAS";
 
-  var photo = C.site && safeLocal(C.site.photo);
-  if (photo) $("avatar").src = photo; else $("avatar").remove();
+  // The prerender step discovers optional previews and measures the images. Reuse
+  // these hints only for matching paths, so content.js can still be edited directly.
+  var previews = window.PREVIEWS || Array.from(document.querySelectorAll("[srcset]"), function (n) {
+    return n.getAttribute("srcset");
+  });
+  function preview(src) {
+    if (!/^figures\/[\w-]+\.jpg$/i.test(src)) return null;
+    var url = src.replace("figures/", "figures/thumbs/").replace(/\.jpg$/i, ".webp");
+    return previews.indexOf(url) >= 0 ? url : null;
+  }
+  var sizes = new Map(), captions = new Map();
+  document.querySelectorAll(".fig img[width]").forEach(function (img) {
+    sizes.set(img.getAttribute("src"), [img.getAttribute("width"), img.getAttribute("height")]);
+  });
+  document.querySelectorAll(".demo[data-demo] .cap").forEach(function (cap) {
+    captions.set(cap.parentElement.dataset.demo, cap.textContent);
+  });
+  var photo = C.site && safeLocal(C.site.photo), avatar = $("avatar");
+  if (photo) {
+    avatar.addEventListener("error", function () { avatar.removeAttribute("srcset"); }, { once: true });
+    if (preview(photo)) avatar.srcset = preview(photo); else avatar.removeAttribute("srcset");
+    if (avatar.getAttribute("src") !== photo) avatar.src = photo;
+  } else avatar.remove();
 
   var links = (C.contact && C.contact.links) || [];
   var scholar = links.filter(function (l) { return /scholar/i.test(l.label); })[0];
@@ -85,7 +107,36 @@
   }
 
   /* research */
-  var areas = $("areas");
+  var areas = $("areas"), demosUrl = document.currentScript.dataset.demos, demosReady;
+  function initDemo(box) {
+    if (!demosReady) {
+      demosReady = new Promise(function (resolve, reject) {
+        var script = el("script");
+        script.onload = resolve; script.onerror = reject;
+        script.src = demosUrl;
+        document.head.appendChild(script);
+      });
+    }
+    demosReady.then(function () {
+      var name = box.dataset.demo;
+      if (!window.Demos || !Object.prototype.hasOwnProperty.call(window.Demos, name)) { box.remove(); return; }
+      var demo = el("div", "demo");
+      demo.dataset.demo = name;
+      box.replaceWith(demo);
+      try { window.Demos[name](demo, reduce); }
+      catch (e) { demo.replaceWith(box); throw e; }
+    }).catch(function (e) {
+      box.classList.remove("pending");
+      if (window.PRERENDER) throw e;
+    });
+  }
+  var nearby = !window.PRERENDER && "IntersectionObserver" in window && new IntersectionObserver(function (entries) {
+    entries.forEach(function (entry) {
+      if (!entry.isIntersecting) return;
+      nearby.unobserve(entry.target);
+      initDemo(entry.target);
+    });
+  }, { rootMargin: "800px 0px" });
   (C.research || []).forEach(function (r, i) {
     var row = el("article", "area reveal");
     row.id = "r-" + (r.id || i);
@@ -123,10 +174,12 @@
     var vis = el("div", "visual");
     String(r.demo || "").split(",").forEach(function (name) {
       name = name.trim();
-      if (!name || !window.Demos || !window.Demos.hasOwnProperty(name)) return;
-      var box = el("div", "demo");
+      if (!name) return;
+      var box = el("div", "demo pending");
+      box.dataset.demo = name;
+      if (captions.has(name)) box.appendChild(el("p", "cap", captions.get(name)));
       vis.appendChild(box);
-      try { window.Demos[name](box, reduce); } catch (e) { box.remove(); }
+      if (nearby) nearby.observe(box); else initDemo(box);
     });
     var figs = (r.figures || []).filter(function (f) { return safeLocal(f.src); });
     if (figs.length) {
@@ -137,9 +190,18 @@
         b.type = "button";
         b.setAttribute("aria-label", "Enlarge figure: " + (f.caption || ""));
         var img = el("img");
-        img.src = f.src; img.alt = f.caption || ""; img.loading = "lazy"; img.decoding = "async";
-        b.appendChild(img);
-        b.addEventListener("click", function () { openLightbox(f); });
+        img.alt = f.caption || ""; img.loading = "lazy"; img.decoding = "async";
+        var size = sizes.get(f.src);
+        if (size) { img.width = size[0]; img.height = size[1]; }
+        var thumb = preview(f.src);
+        if (thumb) {
+          var pic = el("picture"), source = el("source");
+          source.type = "image/webp"; source.srcset = thumb;
+          pic.appendChild(source); pic.appendChild(img); b.appendChild(pic);
+          img.addEventListener("error", function () { source.remove(); }, { once: true });
+        } else b.appendChild(img);
+        img.src = f.src;
+        b.addEventListener("click", function () { openLightbox(f, b); });
         fig.appendChild(b);
         fig.appendChild(el("figcaption", null, f.caption));
         g.appendChild(fig);
@@ -152,7 +214,9 @@
       vids.forEach(function (v) {
         var fig = el("figure", "vid");
         var video = el("video");
+        video.setAttribute("loading", "lazy");
         video.controls = true; video.preload = "none"; video.playsInline = true;
+        video.width = 640; video.height = 360;
         video.setAttribute("playsinline", "");
         if (safeLocal(v.poster)) video.poster = v.poster;
         video.setAttribute("aria-label", v.caption || "Experiment video");
@@ -174,22 +238,35 @@
 
   /* lightbox */
   var lb = $("lightbox"), lastFocus = null;
-  function openLightbox(f) {
-    lastFocus = document.activeElement;
-    $("lbImg").src = f.src; $("lbImg").alt = f.caption || "";
+  var background = document.querySelectorAll(".skip,header,main,footer");
+  function openLightbox(f, opener) {
+    lastFocus = opener;
     var cap = $("lbCap"); clear(cap);
+    var image = el("img");
+    image.id = "lbImg"; image.alt = f.caption || ""; image.src = f.src;
+    lb.insertBefore(image, cap);
     cap.appendChild(document.createTextNode((f.caption ? f.caption + ". " : "") + (f.credit || "") + " "));
     if (f.link) cap.appendChild(link(f.link, "View article"));
     lb.hidden = false; document.body.style.overflow = "hidden";
+    background.forEach(function (n) { n.inert = true; });
     $("lbClose").focus();
   }
   function closeLightbox() {
-    lb.hidden = true; document.body.style.overflow = ""; $("lbImg").removeAttribute("src");
-    if (lastFocus) lastFocus.focus();
+    lb.hidden = true; document.body.style.overflow = ""; $("lbImg").remove();
+    background.forEach(function (n) { n.inert = false; });
+    if (lastFocus) lastFocus.focus({ preventScroll: true });
   }
   $("lbClose").addEventListener("click", closeLightbox);
   lb.addEventListener("click", function (e) { if (e.target === lb) closeLightbox(); });
-  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !lb.hidden) closeLightbox(); });
+  lb.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") closeLightbox();
+    if (e.key !== "Tab") return;
+    var first = $("lbClose"), last = lb.querySelector("a") || first;
+    if (document.activeElement === (e.shiftKey ? first : last)) {
+      e.preventDefault();
+      (e.shiftKey ? last : first).focus();
+    }
+  });
 
   /* records */
   function authors(str) {
@@ -327,14 +404,21 @@
   /* nav */
   var nav = $("nav"), menu = $("menu"), navlinks = $("navlinks");
   function onScroll() { nav.classList.toggle("solid", window.scrollY > 40); }
-  window.addEventListener("scroll", onScroll, { passive: true }); onScroll();
-  menu.addEventListener("click", function () {
-    var open = menu.getAttribute("aria-expanded") !== "true";
+  window.addEventListener("scroll", onScroll, { passive: true });
+  window.addEventListener("pageshow", onScroll);
+  function setMenu(open) {
     menu.setAttribute("aria-expanded", String(open));
+    menu.setAttribute("aria-label", open ? "Close menu" : "Open menu");
     navlinks.classList.toggle("show", open);
+  }
+  menu.addEventListener("click", function () { setMenu(menu.getAttribute("aria-expanded") !== "true"); });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && menu.getAttribute("aria-expanded") === "true" && lb.hidden) {
+      setMenu(false); menu.focus();
+    }
   });
   navlinks.addEventListener("click", function (e) {
-    if (e.target.tagName === "A") { menu.setAttribute("aria-expanded", "false"); navlinks.classList.remove("show"); }
+    if (e.target.tagName === "A") setMenu(false);
   });
   if ("IntersectionObserver" in window) {
     var secs = document.querySelectorAll("main section, footer");
@@ -353,5 +437,8 @@
     document.querySelectorAll(".reveal").forEach(function (n) { n.classList.add("in"); });
   }
 
-  if (window.DAS) window.DAS.init(reduce);
+  // Run the simulation after the first layout, not during record construction.
+  if (window.DAS && !window.PRERENDER) {
+    requestAnimationFrame(function () { setTimeout(function () { window.DAS.init(reduce); }, 0); });
+  }
 })();

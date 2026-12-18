@@ -6,6 +6,7 @@ on:
     paths:
       - "docs/assets/js/**"
       - "docs/assets/css/**"
+      - "docs/figures/**"
       - "tools/**"
   workflow_dispatch:
 

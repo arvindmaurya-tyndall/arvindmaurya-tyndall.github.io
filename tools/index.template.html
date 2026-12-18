@@ -3,14 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; media-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; media-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Arvind Kumar Maurya · Fibre-optic sensing and DAS</title>
-<meta name="description" content="Arvind Kumar Maurya, postdoctoral researcher in photonics at Tyndall National Institute, Cork. Fibre-optic sensing, interferometry and distributed acoustic sensing.">
+<meta name="description" content="Arvind Kumar Maurya, photonics postdoc at Tyndall National Institute, Cork. Fibre-optic sensing, interferometry and distributed acoustic sensing.">
 <meta name="author" content="Arvind Kumar Maurya">
 <link rel="canonical" href="https://arvindmaurya-tyndall.github.io/">
 <meta property="og:url" content="https://arvindmaurya-tyndall.github.io/">
 <meta property="og:image" content="https://arvindmaurya-tyndall.github.io/figures/arvind-maurya.jpg">
+<meta property="og:image:width" content="480">
+<meta property="og:image:height" content="600">
 <meta property="og:type" content="profile">
 <meta property="og:title" content="Arvind Kumar Maurya · Fibre-optic sensing and DAS">
 <meta property="og:description" content="Postdoctoral researcher in photonics at Tyndall National Institute, Cork. Fibre-optic sensing, interferometry and distributed acoustic sensing.">
@@ -18,6 +20,8 @@
 <meta property="og:locale" content="en_IE">
 <meta property="og:image:alt" content="Portrait of Arvind Kumar Maurya">
 <meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://arvindmaurya-tyndall.github.io/figures/arvind-maurya.jpg">
+<meta name="twitter:image:alt" content="Portrait of Arvind Kumar Maurya">
 <meta name="twitter:title" content="Arvind Kumar Maurya · Fibre-optic sensing and DAS">
 <meta name="twitter:description" content="Postdoctoral researcher in photonics at Tyndall National Institute, Cork. Fibre-optic sensing, interferometry and distributed acoustic sensing.">
 <meta name="robots" content="index, follow, max-image-preview:large">
@@ -25,8 +29,12 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-48.png" sizes="48x48" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="assets/css/site.css?v=30">
 <link rel="preload" href="assets/fonts/ibm-plex-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/css/site.css?v=29">
+<link rel="preload" href="assets/fonts/ibm-plex-sans-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<script defer src="assets/js/content.js?v=30"></script>
+<script defer src="assets/js/das.js?v=30"></script>
+<script defer src="assets/js/app.js?v=30" data-demos="assets/js/demos.js?v=30"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -52,7 +60,7 @@
   <div class="wrap hero">
     <div class="hero-text">
       <div class="id">
-        <img class="avatar" id="avatar" alt="Portrait of Arvind Kumar Maurya" width="104" height="130">
+        <img class="avatar" id="avatar" alt="Portrait of Arvind Kumar Maurya" width="104" height="130" fetchpriority="high">
         <div>
           <p class="eyebrow" data-bind="site.tagline"></p>
           <h1 data-bind="site.name">Arvind Kumar Maurya</h1>
@@ -72,9 +80,9 @@
       <div class="panel-bar">
         <span class="live"><i></i>DAS · simulated</span>
         <div class="events" role="group" aria-label="Trigger an event">
-          <button type="button" data-event="ship">Ship</button>
-          <button type="button" data-event="whale">Whale call</button>
-          <button type="button" data-event="quake">Earthquake</button>
+          <button type="button" data-event="ship" aria-pressed="false">Ship</button>
+          <button type="button" data-event="whale" aria-pressed="false">Whale call</button>
+          <button type="button" data-event="quake" aria-pressed="false">Earthquake</button>
         </div>
       </div>
       <canvas id="dasScene" class="das-scene" aria-hidden="true"></canvas>
@@ -88,7 +96,7 @@
         </div>
         <p class="das-read" id="dasRead"></p>
       </div>
-      <figcaption id="dasCaption">Each column is a 50 m section of fibre and each row a time step. Trigger an event to see its signature.</figcaption>
+      <figcaption id="dasCaption" aria-live="polite">Each column is a 50 m section of fibre and each row a time step. Trigger an event to see its signature.</figcaption>
     </figure>
   </div>
 </header>
@@ -181,15 +189,10 @@
 
 <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Figure viewer" hidden>
   <button type="button" class="lb-close" id="lbClose" aria-label="Close">×</button>
-  <img id="lbImg" alt="">
   <p id="lbCap"></p>
 </div>
 
 <noscript><div class="noscript">The interactive simulations need JavaScript. All records on this page are readable without it.</div></noscript>
 
-<script src="assets/js/content.js?v=29"></script>
-<script src="assets/js/das.js?v=29"></script>
-<script src="assets/js/demos.js?v=29"></script>
-<script src="assets/js/app.js?v=29"></script>
 </body>
 </html>

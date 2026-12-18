@@ -47,6 +47,7 @@ Notes:
 - A talk that is also published in proceedings belongs in `proceedings` only. The page also drops any presentation whose title matches a proceedings entry.
 - `related` in a research area lists the DOIs of matching journal or proceedings records (or the exact title when there is no DOI) and `patent:NUMBER` for patents. They appear as Related work in the left column, which stays in view while the demos scroll past.
 - `collaborations` lists labs from the affiliations on joint papers: `name`, `url` (lab or department page), `place`, `note`, `people` (each with `name`, `scholar` as a Google Scholar https link, optional `note`) and `works`.
+- `vernier` is the two-cavity nano and micro displacement model (Opt. Lett. 49, 3588, 2024).
 - `profile` is the fibre-tip Fabry-Perot imaging model (J. Phys. D 58, 325102, 2025) and `pulse` is the virtual-Vernier pulse patch model (J. Lightwave Technol. 44(23), 10487, 2026).
 - `demo` in a research area can be `vernier`, `acoustic`, `minnaert`, `profile`, `pulse`, `vortex`, `traffic`, several of these separated by commas (for example `vortex,traffic`), or left empty.
 - Links must start with `https://`. Other links are ignored by the site on purpose.
@@ -64,6 +65,12 @@ Only use figures you are allowed to reuse. At the time of building:
 - IEEE and ACS articles here are not open access, so their figures are not used. Their content is represented by original illustrations instead. The J. Phys. D (IOP) figures are used under IOP's policy allowing authors to post their accepted manuscript on a personal website. Check the publisher's author-reuse policy before adding any others.
 
 Keep images under about 300 KB (JPEG, around 1400 px wide).
+
+## Figure previews
+
+The page shows small previews of the figures and loads the full image only when a figure is opened. Previews live in `docs/figures/thumbs/` with the same file name as the figure and the extension `.webp` (480 px wide; the portrait is 320 px). A figure without a preview still works, it just loads the full image. If you replace a figure, replace or delete its preview too. To make one: `cwebp -q 80 -resize 480 0 docs/figures/NAME.jpg -o docs/figures/thumbs/NAME.webp`.
+
+The simulations load only when you scroll near them, and the videos load only when played.
 
 ## Publishing
 
