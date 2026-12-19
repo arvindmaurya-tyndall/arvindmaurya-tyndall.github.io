@@ -300,9 +300,13 @@ h2{font-size:clamp(26px,3vw,34px);margin:0;font-weight:600;letter-spacing:-.01em
 #das .steps li.on{border-color:var(--amber);background:rgba(242,160,61,.08)}
 #das .chips{gap:6px}
 #das .chips li{font-size:12.5px;padding:3px 10px}
+#das .das-link{font-size:13px;color:var(--mute-d);margin:10px 0 0}
+#das .das-link a{color:var(--amber);text-decoration:underline;text-underline-offset:3px}
 #das .demo{margin:0}
 #das .demo .ctl{gap:6px 18px;margin-top:10px}
 #das .demo label{flex:1 1 160px;gap:8px}
+#das .demo .seg{flex:0 0 auto}
+#das .demo label:has(input:disabled){opacity:.6}
 #das .demo input[type=range]{min-width:60px;width:60px}
 #das .demo output{min-width:58px}
 #das .demo .ctl output.wide{font:400 12px/1.5 var(--mono);color:var(--text-d)}
@@ -324,8 +328,9 @@ h2{font-size:clamp(26px,3vw,34px);margin:0;font-weight:600;letter-spacing:-.01em
   #das .steps h3{display:inline;font-size:13.5px}
   #das .steps p{position:absolute;left:0;right:0;bottom:0;height:36px;font-size:13px;line-height:1.4;visibility:hidden}
   #das .steps li.on p{visibility:visible}
-  #das .demo label:nth-of-type(n+2){flex:1 1 40%;flex-wrap:wrap;gap:0 8px}
-  #das .demo label:nth-of-type(n+2) span{flex:1 1 100%}
+  #das .demo label:nth-of-type(n){flex:1 1 40%;flex-wrap:wrap;gap:0 8px}
+  #das .demo label:nth-of-type(n) span{flex:1 1 100%}
+  #das .demo .seg{flex:1 1 100%}
   #das .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-20px;padding-right:40px;-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 56px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 56px),transparent)}
   #das .chips:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
   #das .chips li{flex:none}
@@ -333,7 +338,8 @@ h2{font-size:clamp(26px,3vw,34px);margin:0;font-weight:600;letter-spacing:-.01em
   #das .demo .ctl{gap:2px 12px}
   #das .demo label{flex:1 1 100%;flex-wrap:nowrap}
   #das .demo .cap{font-size:11.5px}
-  .demo.das-demo canvas{height:370px}
+  .demo.das-demo canvas{height:362px}
+  #das .das-link{font-size:12.5px;line-height:1.4;margin-top:6px}
   .demo.das-demo .seg button{min-height:44px}
   .demo.das-demo input[type=range]{min-height:44px}
 }
@@ -348,13 +354,19 @@ h2{font-size:clamp(26px,3vw,34px);margin:0;font-weight:600;letter-spacing:-.01em
   #das .steps li{flex:none}
 }
 /* das demo: the placeholder and the live demo share one reserved height per width range, so nothing shifts when it loads */
-#das .demo{min-height:572px}
-@media (max-width:1179px){#das .demo{min-height:636px}}
-@media (max-width:640px){#das .demo{min-height:676px}}
-@media (max-width:480px){#das .demo{min-height:721px}}
-@media (max-width:380px){#das .demo{min-height:739px}}
-@media (max-width:340px){#das .demo{min-height:836px}}
-@media (max-width:340px){#das .demo label:nth-of-type(n+2){flex:1 1 100%;flex-wrap:nowrap}#das .demo label:nth-of-type(n+2) span{flex:none}}
+#das .demo{min-height:534px}
+@media (max-width:1159px){#das .demo{min-height:552px}}
+@media (max-width:1059px){#das .demo{min-height:579px}}
+@media (max-width:1000px){#das .demo{min-height:542px}}
+@media (max-width:829px){#das .demo{min-height:544px}}
+@media (max-width:789px){#das .demo{min-height:562px}}
+@media (max-width:679px){#das .demo{min-height:589px}}
+@media (max-width:519px){#das .demo{min-height:610px}}
+@media (max-width:481px){#das .demo{min-height:629px}}
+@media (max-width:480px){#das .demo{min-height:642px}}
+@media (max-width:455px){#das .demo{min-height:660px}}
+@media (max-width:340px){#das .demo{min-height:737px}}
+@media (max-width:340px){#das .demo label:nth-of-type(n){flex:1 1 100%;flex-wrap:nowrap}#das .demo label:nth-of-type(n) span{flex:none}}
 @media (max-width:820px){.demo .seg button{min-height:44px}}
 /* vernier and profile demos: placeholder and live demo share one reserved height per width range, so nothing shifts when they load */
 .demo[data-demo=vernier]{min-height:964px}.demo[data-demo=profile]{min-height:909px}

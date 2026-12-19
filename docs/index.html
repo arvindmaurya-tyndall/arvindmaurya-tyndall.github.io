@@ -29,12 +29,12 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-48.png" sizes="48x48" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="assets/css/site.css?v=31">
+<link rel="stylesheet" href="assets/css/site.css?v=32">
 <link rel="preload" href="assets/fonts/ibm-plex-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/ibm-plex-sans-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
-<script defer src="assets/js/content.js?v=31"></script>
-<script defer src="assets/js/das.js?v=31"></script>
-<script defer src="assets/js/app.js?v=31" data-demos="assets/js/demos.js?v=31"></script>
+<script defer src="assets/js/content.js?v=32"></script>
+<script defer src="assets/js/das.js?v=32"></script>
+<script defer src="assets/js/app.js?v=32" data-demos="assets/js/demos.js?v=32"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -104,14 +104,15 @@
 <main id="main">
   <section class="band dark" id="das" aria-labelledby="das-h">
     <div class="wrap">
-      <div class="sec-head"><span class="num">01</span><h2 id="das-h" data-bind="das.title">Distributed acoustic sensing</h2></div>
+      <div class="sec-head"><span class="num">01</span><h2 id="das-h" data-bind="das.title">How distributed acoustic sensing works</h2></div>
       <div class="das-grid">
         <div class="das-txt">
-          <p class="sec-lede" data-bind="das.summary">A laser pulse travels along the fibre and tiny imperfections in the glass scatter a little light back. Where sound or vibration stretches the fibre, the phase of that light changes, so every few metres of cable works as its own sensor.</p>
+          <p class="sec-lede" data-bind="das.summary">One pulse at a time: this model shows how a single measurement is made and what limits it. Move the tap, change the gauge length or the cable length and watch what can be resolved.</p>
           <ol class="steps" id="dasSteps"><li><h3>Send</h3><p>A short coherent pulse enters a standard telecom fibre.</p></li><li><h3>Scatter</h3><p>Rayleigh backscatter returns; arrival time t gives distance z = c·t/2n.</p></li><li><h3>Listen</h3><p>The phase change over a gauge length gives the strain at each channel.</p></li></ol>
-          <ul class="chips" id="dasApps" aria-label="Applications"><li>Ocean and marine-mammal monitoring</li><li>Earthquake and tsunami detection</li><li>Vessel tracking</li><li>Subsea cable protection</li><li>Infrastructure and pipelines</li><li>Road and rail traffic</li></ul>
+          <ul class="chips" id="dasApps" aria-label="Applications"><li>Ocean acoustics</li><li>Seismology</li><li>Shipping lanes</li><li>Subsea cables</li><li>Pipelines</li><li>Road and rail</li></ul>
+          <p class="das-link">Ship, whale and earthquake signatures are in the <a href="#top">panel at the top</a> of the page.</p>
         </div>
-        <div class="demo pending" data-demo="otdr"><p class="cap">Simulated phase-sensitive OTDR: each pulse travels down the cable, light scattered back is timed to give distance, and the phase change over the gauge length becomes one row of the waterfall. Strain values are illustrative and pulse flight is slowed for viewing.</p></div>
+        <div class="demo pending" data-demo="otdr"><p class="cap">Simulated. Strain values are illustrative and pulse flight is slowed for viewing.</p></div>
       </div>
     </div>
   </section>
@@ -164,9 +165,9 @@
     <div class="wrap">
       <div class="sec-head"><span class="num">07</span><h2 id="prof-h">Profile</h2></div>
       <div class="cv">
-        <div class="cv-col"><h3>Positions</h3><ul class="tl" id="positions"><li><span class="p">Oct 2026 – present</span><div><p class="ti">Postdoctoral Researcher in Photonics</p><p class="pl">Tyndall National Institute, University College Cork, Ireland · ATLAS project, Interreg Atlantic Area</p></div></li><li><span class="p">Jan 2026 – Jun 2026</span><div><p class="ti">Project Associate</p><p class="pl">IIT Bhubaneswar, India · National Quantum Materials and Devices programme</p></div></li></ul></div>
+        <div class="cv-col"><h3>Positions</h3><ul class="tl" id="positions"><li><span class="p">Oct 2026 – present</span><div><p class="ti">Postdoctoral Researcher in Photonics</p><p class="pl">Tyndall National Institute, University College Cork, Ireland · ATLAS project, Interreg Atlantic Area</p></div></li><li><span class="p">Jan 2026 – Jun 2026</span><div><p class="ti">Project Associate</p><p class="pl">IIT Bhubaneswar, India · National Quantum Materials and Devices programme. Installed and validated a single-photon counting and correlation unit.</p></div></li></ul></div>
         <div class="cv-col"><h3>Education</h3><ul class="tl" id="education"><li><span class="p">2021 – 2026</span><div><p class="ti">PhD, Physics</p><p class="pl">Indian Institute of Technology Bhubaneswar, India · Nanophotonics and Plasmonics Laboratory, supervised by Prof. Rajan Jha</p><p class="th">Thesis: Development of Reconfigurable Fiber Interferometric Architectures and Computational Frameworks for Industrial Metrology</p></div></li><li><span class="p">2017 – 2019</span><div><p class="ti">MSc, Physics</p><p class="pl">University of Lucknow, India</p></div></li><li><span class="p">2014 – 2017</span><div><p class="ti">BSc, Physics</p><p class="pl">ANDKPG College, Babhnan-Gonda, India</p></div></li></ul></div>
-        <div class="cv-col"><h3>Awards and fellowships</h3><ul class="tl" id="awards"><li><span class="p">2024</span><div><p class="ti">Milton Chang Award, Frontiers in Optics + Laser Science (Optica)</p></div></li><li><span class="p">2024</span><div><p class="ti">International Travel Grant, SERB (ANRF), Government of India</p></div></li><li><span class="p">2023</span><div><p class="ti">Senior Research Fellowship</p></div></li><li><span class="p">2019</span><div><p class="ti">CSIR-UGC NET Junior Research Fellowship, Physical Sciences</p></div></li><li><span class="p">2014 – 2019</span><div><p class="ti">DST INSPIRE Scholarship for Higher Education</p></div></li></ul></div>
+        <div class="cv-col"><h3>Awards and fellowships</h3><ul class="tl" id="awards"><li><span class="p">2024</span><div><p class="ti">Milton Chang Award, Frontiers in Optics + Laser Science (Optica)</p></div></li><li><span class="p">2024</span><div><p class="ti">International Travel Grant, SERB (ANRF), Government of India</p></div></li><li><span class="p">2023</span><div><p class="ti">UGC Senior Research Fellowship</p></div></li><li><span class="p">2019</span><div><p class="ti">CSIR-UGC NET Junior Research Fellowship, Physical Sciences</p></div></li><li><span class="p">2014 – 2019</span><div><p class="ti">DST INSPIRE Scholarship for Higher Education</p></div></li></ul></div>
         <div class="cv-col"><h3>Professional service</h3><ul class="tl" id="service"><li><span class="p">Ongoing</span><div><p class="ti">Reviewer for Optica and IEEE journals</p></div></li><li><span class="p">2025 – 2026</span><div><p class="ti">President, Optica Student Chapter, IIT Bhubaneswar</p></div></li><li><span class="p">2024 – 2025</span><div><p class="ti">Treasurer, Optica Student Chapter, IIT Bhubaneswar</p></div></li><li><span class="p">2021 – 2022</span><div><p class="ti">Secretary, Optica Student Chapter, IIT Bhubaneswar</p></div></li></ul></div>
       </div>
     </div>

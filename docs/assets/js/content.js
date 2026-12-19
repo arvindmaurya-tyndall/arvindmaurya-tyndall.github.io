@@ -10,8 +10,8 @@ window.SITE_CONTENT = {
   "footer": "© 2026 Arvind Kumar Maurya"
  },
  "das": {
-  "title": "Distributed acoustic sensing",
-  "summary": "A laser pulse travels along the fibre and tiny imperfections in the glass scatter a little light back. Where sound or vibration stretches the fibre, the phase of that light changes, so every few metres of cable works as its own sensor.",
+  "title": "How distributed acoustic sensing works",
+  "summary": "One pulse at a time: this model shows how a single measurement is made and what limits it. Move the tap, change the gauge length or the cable length and watch what can be resolved.",
   "steps": [
    {
     "title": "Send",
@@ -27,14 +27,13 @@ window.SITE_CONTENT = {
    }
   ],
   "applications": [
-   "Ocean and marine-mammal monitoring",
-   "Earthquake and tsunami detection",
-   "Vessel tracking",
-   "Subsea cable protection",
-   "Infrastructure and pipelines",
-   "Road and rail traffic"
-  ],
-  "note": "Simulated signals for demonstration; not measured data."
+   "Ocean acoustics",
+   "Seismology",
+   "Shipping lanes",
+   "Subsea cables",
+   "Pipelines",
+   "Road and rail"
+  ]
  },
  "research": [
   {
@@ -627,7 +626,7 @@ window.SITE_CONTENT = {
    "period": "Jan 2026 – Jun 2026",
    "title": "Project Associate",
    "place": "IIT Bhubaneswar, India",
-   "note": "National Quantum Materials and Devices programme"
+   "note": "National Quantum Materials and Devices programme. Installed and validated a single-photon counting and correlation unit."
   }
  ],
  "education": [
@@ -664,7 +663,7 @@ window.SITE_CONTENT = {
   },
   {
    "period": "2023",
-   "title": "Senior Research Fellowship"
+   "title": "UGC Senior Research Fellowship"
   },
   {
    "period": "2019",
@@ -694,8 +693,8 @@ window.SITE_CONTENT = {
   }
  ],
  "contact": {
-  "emailUser": "arvindkumarmaurya958",
-  "emailDomain": "gmail.com",
+  "emailUser": "arvind.maurya",
+  "emailDomain": "tyndall.ie",
   "address": "Tyndall National Institute, University College Cork, Ireland",
   "links": [
    {

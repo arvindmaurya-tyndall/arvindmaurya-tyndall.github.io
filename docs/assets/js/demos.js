@@ -1371,48 +1371,60 @@
     });
   };
 
-  /* Phase-sensitive OTDR, the principle behind distributed acoustic sensing.
-     Pulse 50 ns (c·τ/2n = 5.1 m), n = 1.468, sampling 100 MS/s (channel spacing c/2n·fs = 1.02 m),
+  /* Phase-sensitive OTDR, the principle behind distributed acoustic sensing: how one measurement is made.
+     Pulse 50 ns (c·τ/2n = 5.1 m spatial width), n = 1.468, sampling 100 MS/s (channel spacing c/2n·fs = 1.02 m),
      maximum pulse rate c/2nL, acoustic band half of that. Backscatter of each channel is a coherent sum of
      random scatterers inside the pulse, so intensity speckle and fading come out of the model.
-     Phase change over the gauge: Δφ = 4π·n·ξ·ΔL/λ with ξ = 0.78 at 1550 nm (1 rad ≈ 108 nm of stretch). */
+     Phase change over the gauge: Δφ = 4π·n·ξ·ΔL/λ with ξ = 0.78 at 1550 nm (1 rad ≈ 108 nm of stretch).
+     Two taps are told apart when their separation exceeds the resolution, about G + pulse width. */
   Demos.otdr = function (box, reduce) {
     box.classList.add("das-demo");
-    var st = setup(box, "Simulated phase-sensitive OTDR: a pulse travels along the fibre, Rayleigh backscatter returns from every point, and the phase change over a gauge length becomes one row of a waterfall of distance against time");
+    var st = setup(box, "Simulated phase-sensitive OTDR: a pulse travels along the fibre, Rayleigh backscatter returns from every point, and the phase change over a gauge length becomes one row of a waterfall of distance against time; one or two taps can be placed to test the spatial resolution");
     var C0 = 299792458, NG = 1.468, LAM = 1550e-9, XI = 0.78, KPH = 4 * Math.PI * NG * XI / LAM;
     var TAU = 50e-9, PL = C0 * TAU / (2 * NG), FS = 100e6, DZ = C0 / (2 * NG * FS), DS = 0.2;
-    var NR = 120, ROWS_PER_S = 40, NCOL = 300, CYC = 3.2;
-    var src = "tap", Lkm = 50, G = 10, posF = 0.6;
+    var NR = 120, ROWS_PER_S = 40, CYC = 3.2, DTR = 0.025, FQ = [2, 3];
+    var src = "one", Lkm = 50, G = 10, SEP = 6, posF = 0.6;
     var L = Lkm * 1000, zD = posF * L, wc = zD;
-    var SRC = [["tap", "Tap"], ["ship", "Vessel"], ["whale", "Whale"], ["quake", "Quake"]];
+    var SRC = [["one", "One tap"], ["two", "Two taps"]];
 
     /* ---------- controls ---------- */
-    var seg = el("div", "seg"); seg.setAttribute("role", "group"); seg.setAttribute("aria-label", "Source");
+    var seg = el("div", "seg"); seg.setAttribute("role", "group"); seg.setAttribute("aria-label", "Disturbance");
     var sbt = SRC.map(function (d) { var b = el("button", null, d[1]); b.type = "button"; b.setAttribute("aria-pressed", d[0] === src ? "true" : "false"); seg.appendChild(b); b.addEventListener("click", function () { setSrc(d[0]); }); return b; });
     st.ctl.appendChild(seg);
-    var posS = slider(st, "Position", 0, 1000, 1, posF * 1000, function (v) { return (v / 1000 * Lkm).toFixed(Lkm < 10 ? 2 : 1) + " km"; }, function (v) { posF = v / 1000; zD = posF * L; wc = zD; place(); dirty(); });
+    var sepS = slider(st, "Separation", 2, 60, 1, SEP, function (v) { return v + " m"; }, function (v) { SEP = v; status(); dirty(); });
+    sepS.disabled = true;
+    function kmTxt(z) { return (z / 1000).toFixed(Lkm < 10 ? 2 : 1) + " km"; }
+    var posS = slider(st, "Position", 0, 1000, 1, posF * 1000, function (v) { return kmTxt(v / 1000 * L); }, function (v) { posF = v / 1000; zD = posF * L; wc = zD; place(); dirty(); });
     var posOut = posS.nextSibling;
-    slider(st, "Gauge length", 2, 50, 1, G, function (v) { return v + " m"; }, function (v) { G = v; dirty(); });
-    slider(st, "Cable length", 1, 100, 1, Lkm, function (v) { return v + " km"; }, function (v) { Lkm = v; L = v * 1000; zD = posF * L; wc = zD; posOut.textContent = (zD / 1000).toFixed(Lkm < 10 ? 2 : 1) + " km"; reset(); dirty(); });
+    slider(st, "Gauge length", 2, 50, 1, G, function (v) { return v + " m"; }, function (v) { G = v; status(); dirty(); });
+    slider(st, "Cable length", 1, 100, 1, Lkm, function (v) { return v + " km"; }, function (v) { Lkm = v; L = v * 1000; zD = posF * L; wc = zD; posOut.textContent = kmTxt(zD); reset(); dirty(); });
     var ro = readout(st); ro.className = "wide"; ro.setAttribute("aria-live", "polite");
-    note(box, "Simulated phase-sensitive OTDR: each pulse travels down the cable, light scattered back is timed to give distance, and the phase change over the gauge length becomes one row of the waterfall. Strain values are illustrative and pulse flight is slowed for viewing.");
+    note(box, "Simulated. Strain values are illustrative and pulse flight is slowed for viewing.");
 
     // on narrow screens the application chips scroll sideways; make that row reachable by keyboard only then
     function chipsTab() { var u = document.getElementById("dasApps"); if (!u) return; if (u.scrollWidth > u.clientWidth + 1) u.setAttribute("tabindex", "0"); else u.removeAttribute("tabindex"); }
     chipsTab(); window.addEventListener("resize", chipsTab);
     function fmtN(v) { return Math.round(v).toLocaleString("en-GB"); }
     function hz(v) { return v >= 1000 ? (v / 1000).toFixed(2) + " kHz" : v.toFixed(0) + " Hz"; }
-    function status() {
+    function resolved() { return SEP > G + PL; }
+    function verdict(short) { return SEP + " m apart, resolution ≈ " + (G + PL).toFixed(1) + " m: " + (resolved() ? (short ? "two events" : "resolved as two") : (short ? "overlap" : "responses overlap")); }
+    // the verdict is drawn in the waterfall; screen readers get it from this hidden live line
+    var vd = el("span"); vd.setAttribute("aria-live", "polite");
+    var vs = vd.style; vs.position = "absolute"; vs.width = "1px"; vs.height = "1px"; vs.overflow = "hidden"; vs.clip = "rect(0 0 0 0)"; vs.whiteSpace = "nowrap";
+    st.ctl.appendChild(vd);
+    function status() { // resolution and verdict are drawn on the waterfall, so they are not repeated here
       var f = C0 / (2 * NG * L), nm = LAM / (4 * Math.PI * NG * XI) * 1e9;
-      if (box.clientWidth < 520) { ro.textContent = Lkm + " km · pulses " + hz(f) + " · band " + hz(f / 2) + " · " + fmtN(L / DZ) + " ch at " + DZ.toFixed(2) + " m · resolution ≈ G + pulse = " + (G + PL).toFixed(1) + " m · 1 rad ≈ " + nm.toFixed(0) + " nm (ξ 0.78, 1550 nm)"; return; }
-      ro.textContent = Lkm + " km: pulse rate up to " + hz(f) + ", acoustic band " + hz(f / 2) + ", " + fmtN(L / DZ) + " channels at " + DZ.toFixed(2) + " m · resolution ≈ G + pulse = " + (G + PL).toFixed(1) + " m · 1 rad ≈ " + nm.toFixed(0) + " nm stretch over G (" + (nm / G).toFixed(1) + " nε, ξ 0.78, 1550 nm)";
+      vd.textContent = src === "two" ? "Two taps " + verdict(false) + "." : "One tap, width about G + pulse = " + (G + PL).toFixed(1) + " m.";
+      if (box.clientWidth < 520) { ro.textContent = Lkm + " km · pulses " + hz(f) + " · band " + hz(f / 2) + " · " + fmtN(L / DZ) + " ch at " + DZ.toFixed(2) + " m · 1 rad ≈ " + nm.toFixed(0) + " nm"; return; }
+      ro.textContent = Lkm + " km · pulse rate " + hz(f) + " · band " + hz(f / 2) + " · " + fmtN(L / DZ) + " channels at " + DZ.toFixed(2) + " m · 1 rad ≈ " + (nm / G).toFixed(1) + " nε over G";
     }
 
     /* ---------- seeded random numbers (positions keep their scatterers while you drag) ---------- */
     function hu(n) { n = n | 0; n = Math.imul(n ^ (n >>> 16), 0x45d9f3b); n = Math.imul(n ^ (n >>> 16), 0x45d9f3b); n ^= n >>> 16; return ((n >>> 0) + 0.5) / 4294967296; }
     function hg(n) { return Math.sqrt(-2 * Math.log(hu(n * 2 + 1))) * Math.cos(2 * Math.PI * hu(n * 2 + 2)); }
+    function taps() { return src === "two" ? [zD - SEP / 2, zD + SEP / 2] : [zD]; }
 
-    /* ---------- tap mode: zoomed window, scatterer model ---------- */
+    /* ---------- 400 m window around the taps, scatterer model ---------- */
     var fdD, PADM = 30, PADC = Math.round(PADM / DZ), ZW, w0, nCh, NS, sRe, sIm, e0r, e0i, e1r, e1i, I0, I1, dph, pr, pi2;
     function tapWindow() {
       ZW = Math.min(400, L); w0 = Math.max(0, Math.min(L - ZW, wc - ZW / 2)); nCh = Math.floor(ZW / DZ);
@@ -1422,15 +1434,17 @@
       var gi0 = Math.floor((w0 - PADM) / DS);
       for (var j = 0; j < NS; j++) { sRe[j] = hg(gi0 + j); sIm[j] = hg(gi0 + j + 7777777); }
       e0r = new Float32Array(nE); e0i = new Float32Array(nE); e1r = new Float32Array(nE); e1i = new Float32Array(nE); I0 = new Float32Array(nE); I1 = new Float32Array(nE); dph = new Float32Array(nCh); fdD = new Uint8Array(nCh);
-      field(0, e0r, e0i, 11);
+      field([0, 0], e0r, e0i, 11);
       for (var c = 0; c < nCh; c++) I0[c] = (e0r[c + PADC] * e0r[c + PADC] + e0i[c + PADC] * e0i[c + PADC]) / (2 * PL / DS);
     }
     var NOISE = 0.12;
-    function field(eps, er, ei, seed) { // backscattered field of every channel for a strain eps in a 2 m section at zD
-      var gi0 = Math.floor((w0 - PADM) / DS), a = zD - 1;
+    function field(eps, er, ei, seed) { // backscattered field of every channel; strain eps[k] in a 2 m section centred on tap k
+      var gi0 = Math.floor((w0 - PADM) / DS), tz = taps();
       pr[0] = 0; pi2[0] = 0;
       for (var j = 0; j < NS; j++) {
-        var z = (gi0 + j) * DS, u = eps * Math.min(2, Math.max(0, z - a)), ph = KPH * u, c = Math.cos(ph), sn = Math.sin(ph);
+        var z = (gi0 + j) * DS, u = 0;
+        for (var k = 0; k < tz.length; k++) u += eps[k] * Math.min(2, Math.max(0, z - tz[k] + 1));
+        var ph = KPH * u, c = Math.cos(ph), sn = Math.sin(ph);
         pr[j + 1] = pr[j] + sRe[j] * c - sIm[j] * sn; pi2[j + 1] = pi2[j] + sRe[j] * sn + sIm[j] * c;
       }
       var off = (w0 - PADM) / DS - gi0, np = PL / DS;
@@ -1441,9 +1455,9 @@
       }
     }
     function wrap(p) { while (p > Math.PI) p -= 2 * Math.PI; while (p < -Math.PI) p += 2 * Math.PI; return p; }
-    var EPS_T = 1.8 / (KPH * 2), FT = 2;
+    var EPS_T = 1.8 / (KPH * 2);
     function tapRow(ts) {
-      field(EPS_T * Math.sin(2 * Math.PI * FT * ts), e1r, e1i, 0);
+      field([EPS_T * Math.sin(2 * Math.PI * FQ[0] * ts), EPS_T * Math.sin(2 * Math.PI * FQ[1] * ts)], e1r, e1i, 0);
       var gch = Math.max(1, Math.round(G / DZ));
       for (var c = 0; c < nCh; c++) I1[c] = (e1r[c + PADC] * e1r[c + PADC] + e1i[c + PADC] * e1i[c + PADC]) / (2 * PL / DS);
       for (var ch = 0; ch < nCh; ch++) {
@@ -1458,35 +1472,6 @@
       return dph;
     }
 
-    /* ---------- signature modes: full cable, one sample channel per column ---------- */
-    var amp = new Float32Array(NCOL), rowv = new Float32Array(NCOL), sig = { xv: 0, dir: 1, tCall: 0, tQ: 0 };
-    var VS = 6, CW = 1500, RW = 2000, VP = 8000, VSS = 4500, FW = 18;
-    var EPS = { ship: 1.2e-8, whale: 1.6e-8, P: 1.2e-8, S: 2.4e-8 }, WI = 8;
-    function dtRow() { return src === "tap" ? 0.025 : src === "ship" ? 10 : src === "whale" ? 0.2 : Math.max(0.1, (L / VSS + 6) / NR); }
-    function quakePeriod() { return L / VSS + 9; }
-    function ricker(t, f) { var a = Math.PI * f * t; a *= a; return (1 - 2 * a) * Math.exp(-a); }
-    function sigVal(x, ts) {
-      if (src === "ship") { var d = (x - sig.xv) / 600; return d * d > 9 ? 0 : EPS.ship * Math.exp(-d * d) * gauss(); }
-      if (src === "whale") {
-        var R = Math.sqrt(RW * RW + (x - zD) * (x - zD)), wv = 0; // repeated calls, one every WI seconds
-        for (var kc = 0; kc < 4; kc++) { if (sig.tCall - kc * WI < sig.w0) break; var tau = ts - (sig.tCall - kc * WI) - R / CW; if (tau >= 0 && tau <= 1) wv += EPS.whale * Math.sqrt(RW / R) * Math.sin(Math.PI * tau) * Math.cos(2 * Math.PI * FW * tau); }
-        return wv;
-      }
-      var tp = ts - sig.tQ - (L - x) / VP, tsv = ts - sig.tQ - (L - x) / VSS;
-      var v = EPS.P * ricker(tp - 0.3, 2) + EPS.S * ricker(tsv - 0.4, 1);
-      if (tsv > 0.8) v += EPS.S * 0.35 * Math.exp(-(tsv - 0.8) / 3) * gauss();
-      return v;
-    }
-    function sigRow(ts) {
-      var dt = dtRow();
-      if (src === "ship") { sig.xv += sig.dir * VS * dt; if (sig.xv > 0.98 * L) sig.dir = -1; if (sig.xv < 0.02 * L) sig.dir = 1; zD = sig.xv; posF = zD / L; if (!drag) { posS.value = String(Math.round(posF * 1000)); posOut.textContent = (zD / 1000).toFixed(Lkm < 10 ? 2 : 1) + " km"; } }
-      if (src === "whale" && ts - sig.tCall > WI) sig.tCall += WI;
-      if (src === "quake" && ts - sig.tQ > quakePeriod()) sig.tQ = ts + 0.5;
-      var kg = KPH * G;
-      for (var c = 0; c < NCOL; c++) { var x = (c + 0.5) / NCOL * L; rowv[c] = wrap(kg * sigVal(x, ts) + 0.035 * gauss() / Math.max(0.3, amp[c])); }
-      return rowv;
-    }
-
     /* ---------- waterfall buffer (same colour scale as the hero panel) ---------- */
     var LUT = new Uint8ClampedArray(256 * 3);
     (function () {
@@ -1497,46 +1482,40 @@
         for (var c = 0; c < 3; c++) LUT[i * 3 + c] = S[k][1][c] + (S[k + 1][1][c] - S[k][1][c]) * f;
       }
     })();
-    var off = document.createElement("canvas"), og = off.getContext("2d"), oimg = null, nCols = 0, tSim = 0, rowsDone = 0, acc = 0, lastT = 0;
+    var off = document.createElement("canvas"), og = off.getContext("2d"), oimg = null, tSim = 0, acc = 0, lastT = 0;
     function reset() {
-      if (src === "tap") tapWindow();
-      for (var c = 0; c < NCOL; c++) amp[c] = Math.sqrt(-Math.log(hu(c * 31 + 5 + Lkm * 977)));
-      nCols = src === "tap" ? nCh : NCOL; off.width = nCols; off.height = NR; og.fillStyle = "#050c17"; og.fillRect(0, 0, nCols, NR);
-      oimg = og.createImageData(nCols, 1); rowsDone = 0;
-      if (src === "ship") { sig.xv = zD; sig.dir = posF > 0.7 ? -1 : 1; }
-      if (src === "whale") sig.tCall = sig.w0 = tSim + 0.3;
-      if (src === "quake") sig.tQ = tSim + 0.3;
+      tapWindow();
+      off.width = nCh; off.height = NR; og.fillStyle = "#050c17"; og.fillRect(0, 0, nCh, NR);
+      oimg = og.createImageData(nCh, 1);
       status();
     }
     function pushRow() {
-      var dt = dtRow(); tSim += dt;
-      var v = src === "tap" ? tapRow(tSim) : sigRow(tSim), d = oimg.data;
-      for (var c = 0; c < nCols; c++) { var q = Math.max(0, Math.min(255, Math.round(127.5 + 127.5 * v[c] / 2))) * 3; d[c * 4] = LUT[q]; d[c * 4 + 1] = LUT[q + 1]; d[c * 4 + 2] = LUT[q + 2]; d[c * 4 + 3] = 255; }
-      og.drawImage(off, 0, -1); og.putImageData(oimg, 0, NR - 1); rowsDone++;
+      tSim += DTR;
+      var v = tapRow(tSim), d = oimg.data;
+      for (var c = 0; c < nCh; c++) { var q = Math.max(0, Math.min(255, Math.round(127.5 + 127.5 * v[c] / 2))) * 3; d[c * 4] = LUT[q]; d[c * 4 + 1] = LUT[q + 1]; d[c * 4 + 2] = LUT[q + 2]; d[c * 4 + 3] = 255; }
+      og.drawImage(off, 0, -1); og.putImageData(oimg, 0, NR - 1);
     }
     function fill() { for (var r = 0; r < NR; r++) pushRow(); }
-    function place() { if (src === "ship") sig.xv = zD; if (src === "tap" && (zD < w0 + 0.1 * ZW || zD > w0 + 0.9 * ZW)) { wc = zD; tapWindow(); } }
+    function place() { if (zD < w0 + 0.1 * ZW || zD > w0 + 0.9 * ZW) { wc = zD; tapWindow(); } }
     function setSrc(k) {
       src = k; sbt.forEach(function (b, i) { b.setAttribute("aria-pressed", SRC[i][0] === k ? "true" : "false"); });
-      posS.disabled = k === "quake"; zD = posF * L; wc = zD; reset(); dirty();
-      var hero = { ship: "ship", whale: "whale", quake: "quake" }[k];
-      if (hero && window.DAS && window.DAS.trigger) window.DAS.trigger(hero);
+      sepS.disabled = k !== "two"; reset(); dirty();
     }
     var frameFn = null;
-    function dirty() { if (reduce && frameFn) { if (src === "tap") tapWindow(); fill(); frameFn(0, true); } }
-    tapWindow(); reset(); fill();
+    function dirty() { if (reduce && frameFn) { tapWindow(); fill(); frameFn(0, true); } }
+    reset(); fill();
 
-    /* ---------- drag the disturbance ---------- */
+    /* ---------- drag the taps ---------- */
     var drag = false, geo = null;
     function fromX(px, inStrip) {
       if (!geo) return;
       var u = Math.max(0, Math.min(1, (px - geo.x0) / (geo.x1 - geo.x0)));
-      if (src === "tap" && !inStrip) zD = w0 + u * ZW; else { zD = u * L; wc = zD; }
-      posF = zD / L; posS.value = String(Math.round(posF * 1000)); posOut.textContent = (zD / 1000).toFixed(Lkm < 10 ? 2 : 1) + " km";
-      place(); if (src === "tap" && inStrip) tapWindow(); dirty();
+      if (!inStrip) zD = w0 + u * ZW; else { zD = u * L; wc = zD; }
+      posF = zD / L; posS.value = String(Math.round(posF * 1000)); posOut.textContent = kmTxt(zD);
+      place(); if (inStrip) tapWindow(); dirty();
     }
     function pt(e) { var r = st.c.getBoundingClientRect(); return [(e.clientX - r.left) * st.s, (e.clientY - r.top) * st.s]; }
-    st.c.addEventListener("pointerdown", function (e) { if (src === "quake") return; var p = pt(e); drag = p[1] < (geo ? geo.aB : 0) ? "strip" : "zoom"; try { st.c.setPointerCapture(e.pointerId); } catch (x) {} fromX(p[0], drag === "strip"); });
+    st.c.addEventListener("pointerdown", function (e) { var p = pt(e); drag = p[1] < (geo ? geo.aB : 0) ? "strip" : "zoom"; try { st.c.setPointerCapture(e.pointerId); } catch (x) {} fromX(p[0], drag === "strip"); });
     st.c.addEventListener("pointermove", function (e) { if (drag) fromX(pt(e)[0], drag === "strip"); });
     st.c.addEventListener("pointerup", function () { drag = false; });
     st.c.addEventListener("pointercancel", function () { drag = false; });
@@ -1556,22 +1535,20 @@
     frameFn = function (time) {
       var dt = Math.min(0.1, Math.max(0, time - lastT)); lastT = time;
       if (!reduce) { acc += dt * ROWS_PER_S; var n = 0; while (acc >= 1 && n < 4) { pushRow(); acc -= 1; n++; } if (acc > 4) acc = 0; }
-      var g = st.g, s = st.s, W = st.W, H = st.H, narrow = W / s < 420, fs = narrow ? 8.5 : 9.5;
+      var g = st.g, s = st.s, W = st.W, H = st.H, narrow = W / s < 420, fs = narrow ? 8.5 : 9.5, two = src === "two", tz = taps();
       var ph = reduce ? CYC * 0.86 : time % CYC, stg = ph < 0.5 ? 0 : ph < 2.4 ? 1 : 2; setStage(stg);
       g.fillStyle = "#050c17"; g.fillRect(0, 0, W, H);
-      var x0 = (narrow ? 46 : 66) * s, x1 = W - 8 * s, xw = x1 - x0, tap = src === "tap";
+      var x0 = (narrow ? 46 : 66) * s, x1 = W - 8 * s, xw = x1 - x0;
       var hA = 50 * s, hB = 46 * s, hD = 50 * s, gap = 5 * s;
       var aY = 0, bY = hA + gap, dY = H - hD, cY = bY + hB + gap, hC = dY - gap - cY;
       geo = { x0: x0, x1: x1, aB: hA };
-      var Xk = function (z) { return x0 + z / L * xw; }, Xz = function (z) { return tap ? x0 + (z - w0) / ZW * xw : Xk(z); };
-      var mono9 = function () { mono(g, s, fs); };
+      var Xk = function (z) { return x0 + z / L * xw; }, Xz = function (z) { return x0 + (z - w0) / ZW * xw; };
 
       /* A: whole cable */
       g.strokeStyle = GRID; g.lineWidth = 1; g.strokeRect(0.5, aY + 0.5, W - 1, hA - 1);
       var stTxt = [narrow ? "1 send · 50 ns pulse, 5.1 m width" : "1 send · 50 ns coherent pulse: 10.2 m long in the fibre, 5.1 m spatial width", "", narrow ? "3 listen · phase over G" : "3 listen · phase change over gauge G gives one row"];
       var q = Math.max(0, Math.min(1, (ph - 0.5) / 1.9)), zArr;
-      if (tap) { var a0 = w0 / L, a1 = (w0 + ZW) / L; zArr = (q < 0.3 ? q / 0.3 * a0 : q < 0.8 ? a0 + (q - 0.3) / 0.5 * (a1 - a0) : a1 + (q - 0.8) / 0.2 * (1 - a1)) * L; }
-      else zArr = q * L;
+      var a0 = w0 / L, a1 = (w0 + ZW) / L; zArr = (q < 0.3 ? q / 0.3 * a0 : q < 0.8 ? a0 + (q - 0.3) / 0.5 * (a1 - a0) : a1 + (q - 0.8) / 0.2 * (1 - a1)) * L;
       if (stg !== 1) zArr = stg === 0 ? 0 : L;
       var tus = 2 * NG * zArr / C0 * 1e6;
       stTxt[1] = narrow ? "2 scatter · z = " + (zArr / 1000).toFixed(1) + " km, t = " + tus.toFixed(0) + " µs" : "2 scatter · light from z = " + (zArr / 1000).toFixed(1) + " km returns at t = 2nz/c = " + tus.toFixed(0) + " µs";
@@ -1582,7 +1559,7 @@
       if (stg === 0) { g.fillStyle = "rgba(242,160,61," + (0.35 + 0.4 * Math.sin(ph * 12) * Math.sin(ph * 12)).toFixed(2) + ")"; g.fillRect(4 * s, fy - 7 * s, x0 - 10 * s, 14 * s); }
       g.fillStyle = TXT; mono(g, s, narrow ? 6.5 : 7); g.textAlign = "center"; g.fillText(narrow ? "DAS unit" : "interrogator", (x0 - 6 * s) / 2 + 2 * s, fy + 2.5 * s); g.textAlign = "left";
       g.strokeStyle = "rgba(79,209,224,.45)"; g.lineWidth = 2 * s; g.beginPath(); g.moveTo(x0 - 6 * s, fy); g.lineTo(x1, fy); g.stroke();
-      if (tap) { g.fillStyle = "rgba(242,160,61,.14)"; g.fillRect(Xk(w0), fy - 6 * s, Math.max(2 * s, Xk(w0 + ZW) - Xk(w0)), 12 * s); }
+      g.fillStyle = "rgba(242,160,61,.14)"; g.fillRect(Xk(w0), fy - 6 * s, Math.max(2 * s, Xk(w0 + ZW) - Xk(w0)), 12 * s);
       if (stg >= 1) { // light returning from everywhere the pulse has passed
         var zp = Math.min(L, 2 * zArr);
         g.strokeStyle = "rgba(79,209,224,.9)"; g.lineWidth = 2 * s; g.setLineDash([2 * s, 4 * s]); g.lineDashOffset = (reduce ? 0 : time * 30 * s);
@@ -1592,103 +1569,72 @@
           if (2 * zArr < L) { g.fillStyle = "#fff"; g.fillRect(Xk(zp) - 1.5 * s, fy - 3 * s, 6 * s, 6 * s); }
         }
       } else { g.fillStyle = "#fff"; g.fillRect(x0 - 4 * s + ph * 8 * s, fy - 3 * s, 6 * s, 6 * s); }
-      // source marker
-      if (src !== "quake") { var xm = Xk(zD); g.fillStyle = AMBER; g.beginPath(); g.moveTo(xm, fy + 4 * s); g.lineTo(xm - 4 * s, fy + 10 * s); g.lineTo(xm + 4 * s, fy + 10 * s); g.closePath(); g.fill(); }
-      else { g.strokeStyle = AMBER; g.lineWidth = 1.5 * s; for (var wv = 0; wv < 3; wv++) { var xq = x1 - (6 + wv * 6) * s; g.beginPath(); g.moveTo(xq, fy + 3 * s); g.lineTo(xq, fy + 10 * s); g.stroke(); } }
+      var xm = Xk(zD); g.fillStyle = AMBER; g.beginPath(); g.moveTo(xm, fy + 4 * s); g.lineTo(xm - 4 * s, fy + 10 * s); g.lineTo(xm + 4 * s, fy + 10 * s); g.closePath(); g.fill();
       mono(g, s, fs - 0.5); g.fillStyle = "rgba(230,237,246,.55)";
       g.fillText("0", x0, aY + hA - 3 * s); rtext(g, Lkm + " km", x1, aY + hA - 3 * s);
-      var mtxt = src === "tap" ? (narrow ? "tap · drag" : "tap at " + (zD / 1000).toFixed(2) + " km · drag to move") : src === "ship" ? "vessel" : src === "whale" ? (narrow ? "whale" : "whale, closest point") : (narrow ? "plane wave" : "quake, plane wave");
-      g.fillStyle = AMBER; if (src !== "quake") lbl(g, mtxt, Xk(zD), aY + hA - 3 * s, x0 + 14 * s, x1 - g.measureText(Lkm + " km").width - 10 * s); else rtext(g, mtxt, x1 - g.measureText(Lkm + " km").width - 10 * s, aY + hA - 3 * s);
+      var mtxt = narrow ? (two ? "taps · drag" : "tap · drag") : (two ? "two taps at " : "tap at ") + (zD / 1000).toFixed(2) + " km · drag to move";
+      g.fillStyle = AMBER; lbl(g, mtxt, Xk(zD), aY + hA - 3 * s, x0 + 14 * s, x1 - g.measureText(Lkm + " km").width - 10 * s);
 
       /* B: backscatter intensity, reference and current pulse */
       g.strokeStyle = GRID; g.lineWidth = 1; g.strokeRect(0.5, bY + 0.5, W - 1, hB - 1);
       var by0 = bY + hB - 4 * s, bh = hB - 19 * s, cut;
       function tr(arr, n, color, upto, X) { g.strokeStyle = color; g.lineWidth = 1 * s; g.beginPath(); for (var c = 0; c < n && c <= upto; c++) { var x = X(c), y = by0 - Math.min(1, arr[c] / 3.2) * bh; c ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); }
-      if (tap) {
-        var Xc = function (c) { return x0 + c / nCh * xw; };
-        cut = stg === 0 ? -1 : stg === 2 ? nCh : Math.floor((zArr - w0) / DZ);
-        tr(I0, nCh, "rgba(230,237,246,.45)", nCh, Xc); tr(I1, nCh, CYAN, cut, Xc);
-        g.fillStyle = "rgba(242,160,61,.12)"; g.fillRect(Xz(zD - 1 - PL), by0 - bh, Math.max(2 * s, Xz(zD + 1) - Xz(zD - 1 - PL)), bh);
-        for (var c2 = 0; c2 < nCh; c2++) if (I0[c2] < 0.04) { g.fillStyle = "rgba(255,120,120,.8)"; g.fillRect(Xc(c2) - 1 * s, by0 + 1 * s, 2 * s, 3 * s); }
-      } else {
-        var Xs = function (c) { return x0 + (c + 0.5) / NCOL * xw; }, A2 = new Float32Array(NCOL);
-        for (var c3 = 0; c3 < NCOL; c3++) A2[c3] = amp[c3] * amp[c3];
-        cut = stg === 0 ? -1 : stg === 2 ? NCOL : Math.floor(zArr / L * NCOL);
-        tr(A2, NCOL, "rgba(230,237,246,.45)", NCOL, Xs); tr(A2, NCOL, CYAN, cut, Xs);
-        for (var c4 = 0; c4 < NCOL; c4++) if (A2[c4] < 0.04) { g.fillStyle = "rgba(255,120,120,.8)"; g.fillRect(Xs(c4) - 1 * s, by0 + 1 * s, 2 * s, 3 * s); }
-      }
+      var Xc = function (c) { return x0 + c / nCh * xw; };
+      cut = stg === 0 ? -1 : stg === 2 ? nCh : Math.floor((zArr - w0) / DZ);
+      tr(I0, nCh, "rgba(230,237,246,.45)", nCh, Xc); tr(I1, nCh, CYAN, cut, Xc);
+      g.fillStyle = "rgba(242,160,61,.12)";
+      tz.forEach(function (z) { g.fillRect(Xz(z - 1 - PL), by0 - bh, Math.max(2 * s, Xz(z + 1) - Xz(z - 1 - PL)), bh); });
+      for (var c2 = 0; c2 < nCh; c2++) if (I0[c2] < 0.04) { g.fillStyle = "rgba(255,120,120,.8)"; g.fillRect(Xc(c2) - 1 * s, by0 + 1 * s, 2 * s, 3 * s); }
       mono(g, s, fs); var btx = narrow ? "backscatter |E|²" : "backscatter intensity · reference pulse (grey), new pulse (cyan)"; bk(g, btx, 8 * s, bY + 10 * s, s); g.fillStyle = TXT; g.fillText(btx, 8 * s, bY + 10 * s);
       mono(g, s, fs - 1); var ftx = narrow ? "▪ fading" : "▪ fading: weak backscatter, noisy phase"; bk(g, ftx, x1 - g.measureText(ftx).width, bY + 10 * s, s); g.fillStyle = "rgba(255,150,150,.85)"; rtext(g, ftx, x1, bY + 10 * s);
 
       /* C: waterfall, distance across, time down, newest row at the bottom as in the hero panel */
-      g.imageSmoothingEnabled = !tap; g.drawImage(off, 0, 0, nCols, NR, x0, cY, xw, hC); g.imageSmoothingEnabled = true;
+      g.imageSmoothingEnabled = false; g.drawImage(off, 0, 0, nCh, NR, x0, cY, xw, hC); g.imageSmoothingEnabled = true;
       g.strokeStyle = GRID; g.lineWidth = 1; g.strokeRect(x0 + 0.5, cY + 0.5, xw - 1, hC - 1);
-      var dtr = dtRow(), span = NR * dtr, rowH = hC / NR, Yt = function (tt) { return cY + hC - (tSim - tt) / dtr * rowH; };
       mono(g, s, fs - 1); g.fillStyle = "rgba(230,237,246,.6)"; g.textAlign = "right";
       g.fillText("now", x0 - 4 * s, cY + hC - 2 * s);
-      var tl = span > 120 ? "-" + (span / 60).toFixed(0) + " min" : "-" + span.toFixed(span < 10 ? 1 : 0) + " s";
-      g.fillText(tl, x0 - 4 * s, cY + 9 * s); g.textAlign = "left";
-      // km or m ticks on the waterfall
-      mono(g, s, fs - 1); g.fillStyle = "rgba(230,237,246,.6)";
-      var tk = tap ? (zD / 1000).toFixed(2) + " km ± " + (ZW / 2).toFixed(0) + " m" : "distance 0–" + Lkm + " km";
+      g.fillText("-" + (NR * DTR).toFixed(1) + " s", x0 - 4 * s, cY + 9 * s); g.textAlign = "left";
+      var tk = (zD / 1000).toFixed(2) + " km ± " + (ZW / 2).toFixed(0) + " m";
       g.fillStyle = "rgba(5,12,23,.72)"; g.fillRect(x0 + 2 * s, cY + 2 * s, g.measureText(tk).width + 6 * s, 11 * s);
       g.fillStyle = "rgba(230,237,246,.8)"; g.fillText(tk, x0 + 5 * s, cY + 10 * s);
-      // fitted signatures
-      g.save(); g.beginPath(); g.rect(x0, cY, xw, hC); g.clip();
-      g.setLineDash([2 * s, 5 * s]); g.lineWidth = 1 * s; g.strokeStyle = "rgba(255,255,255,.55)"; g.fillStyle = "#fff"; mono(g, s, fs - 0.5);
-      var sigTxt = "";
-      if (src === "ship") {
-        var tA = tSim - Math.min(span, rowsDone * dtr), xA = zD - sig.dir * VS * (tSim - tA);
-        g.beginPath(); g.moveTo(Xk(xA), Yt(tA)); g.lineTo(Xk(zD), Yt(tSim)); g.stroke();
-        sigTxt = (narrow ? "slope = speed " : "track slope = speed along cable ") + VS.toFixed(1) + " m/s (" + (VS * 1.94384).toFixed(1) + " kn)";
-      } else if (src === "whale") {
-        for (var kc2 = 0; kc2 < 4; kc2++) { var tcw = sig.tCall - kc2 * WI, t0w = tcw + RW / CW; if (tcw < sig.w0) break;
-        if (t0w <= tSim && t0w > tSim - span) {
-          g.beginPath(); var first = true;
-          for (var xx = 0; xx <= 60; xx++) { var xm2 = xx / 60 * L, ta = tcw + Math.sqrt(RW * RW + (xm2 - zD) * (xm2 - zD)) / CW; if (ta > tSim) { first = true; continue; } if (first) { g.moveTo(Xk(xm2), Yt(ta)); first = false; } else g.lineTo(Xk(xm2), Yt(ta)); }
-          g.stroke(); g.setLineDash([]); g.beginPath(); g.arc(Xk(zD), Yt(t0w), 2.5 * s, 0, 7); g.fill(); g.setLineDash([2 * s, 5 * s]);
-        } }
-        sigTxt = narrow ? "apex " + (zD / 1000).toFixed(1) + " km · r 2.0 km · c 1500 m/s" : "apex = closest point " + (zD / 1000).toFixed(1) + " km · t = t0 + √(r² + (x − x0)²)/c, r 2.0 km, c 1500 m/s";
-      } else if (src === "quake") {
-        [[VP, "P"], [VSS, "S"]].forEach(function (w) {
-          var ta = sig.tQ + (w[1] === "P" ? 0.3 : 0.4), tb = ta + L / w[0];
-          g.beginPath(); g.moveTo(Xk(L), Yt(ta)); g.lineTo(Xk(0), Yt(tb)); g.stroke();
-        });
-        sigTxt = "moveout: apparent velocity P " + (VP / 1000).toFixed(1) + " km/s, S " + (VSS / 1000).toFixed(1) + " km/s";
-      } else sigTxt = (narrow ? "" : "2 Hz tap, 2 m section · ") + "width ≈ G + pulse = " + (G + PL).toFixed(1) + " m";
-      g.setLineDash([]);
-      g.fillStyle = "rgba(5,12,23,.72)"; var sw = g.measureText(sigTxt).width; g.fillRect(x0 + 2 * s, cY + hC - 17 * s, Math.min(xw - 4 * s, sw + 8 * s), 14 * s);
-      g.fillStyle = "#fff"; g.fillText(sigTxt, x0 + 6 * s, cY + hC - 6 * s); g.restore();
+      mono(g, s, fs - 0.5);
+      var foot = two ? (narrow ? verdict(true) : "2 and 3 Hz taps · " + verdict(false)) : (narrow ? "" : "2 Hz tap, 2 m section · ") + "width ≈ G + pulse = " + (G + PL).toFixed(1) + " m";
+      if (g.measureText(foot).width > xw - 12 * s) foot = two ? verdict(true) : "width ≈ G + pulse = " + (G + PL).toFixed(1) + " m"; // fall back to shorter forms when it would not fit
+      if (two && g.measureText(foot).width > xw - 12 * s) foot = SEP + " m · res ≈ " + (G + PL).toFixed(1) + " m: " + (resolved() ? "two events" : "overlap");
+      g.fillStyle = "#050c17"; var sw = g.measureText(foot).width; g.fillRect(x0 + 1 * s, cY + hC - 18 * s, Math.min(xw - 2 * s, sw + 10 * s), 16 * s); // opaque, so the text never sits on the band
+      g.fillStyle = two ? (resolved() ? CYAN : AMBER) : "#fff"; g.fillText(foot, x0 + 6 * s, cY + hC - 6 * s);
 
       /* D: phase change over the gauge, the newest row */
       g.strokeStyle = GRID; g.lineWidth = 1; g.strokeRect(0.5, dY + 0.5, W - 1, hD - 1);
       var dh = (hD - 19 * s) / 2, dmid = dY + 15 * s + dh;
       g.strokeStyle = "rgba(230,237,246,.15)"; g.beginPath(); g.moveTo(x0, dmid); g.lineTo(x1, dmid); g.stroke();
-      var vv = tap ? dph : rowv, nv = tap ? nCh : NCOL, fd = function (c) { return tap ? fdD[c] : amp[c] * amp[c] < 0.04; }, absv = [];
-      for (var c6 = 0; c6 < nv; c6++) if (!fd(c6)) absv.push(Math.abs(vv[c6]));
+      var vv = dph, nv = nCh, absv = [];
+      for (var c6 = 0; c6 < nv; c6++) if (!fdD[c6]) absv.push(Math.abs(vv[c6]));
       absv.sort(function (a, b) { return a - b; });
       var vmax = absv.length ? absv[Math.min(absv.length - 1, Math.floor(0.98 * absv.length))] : Math.PI; // robust level, faded channels left out
+      vmax = Math.max(vmax, KPH * EPS_T * 2); // scale always fits the tap amplitude (1.8 rad over its 2 m section), so it does not jump between rows
       var RNG = [0.1, 0.2, 0.5, 1, 2], rg = Math.PI; for (var r6 = 0; r6 < RNG.length; r6++) if (vmax <= RNG[r6]) { rg = RNG[r6]; break; }
       var rgT = rg === Math.PI ? "π" : String(rg), alpha = stg === 2 ? Math.min(1, (ph - 2.4) / 0.25) : 0.6;
       var aD = reduce ? 1 : alpha, Xd = function (c) { return x0 + (c + 0.5) / nv * xw; }, Yd = function (c) { return dmid - Math.max(-1, Math.min(1, vv[c] / rg)) * dh; };
       for (var pass = 0; pass < 2; pass++) { // pass 0: faded channels, dim; pass 1: the rest
         g.globalAlpha = pass ? aD : aD * 0.3; g.strokeStyle = AMBER; g.lineWidth = 1.2 * s; g.beginPath();
-        for (var c5 = 1; c5 < nv; c5++) { var f5 = !!(fd(c5) || fd(c5 - 1)); if (f5 === !pass) { g.moveTo(Xd(c5 - 1), Yd(c5 - 1)); g.lineTo(Xd(c5), Yd(c5)); } }
+        for (var c5 = 1; c5 < nv; c5++) { var f5 = !!(fdD[c5] || fdD[c5 - 1]); if (f5 === !pass) { g.moveTo(Xd(c5 - 1), Yd(c5 - 1)); g.lineTo(Xd(c5), Yd(c5)); } }
         g.stroke();
       }
       g.globalAlpha = 1;
       mono(g, s, fs); g.fillStyle = TXT; g.fillText(narrow ? "Δφ over G = " + G + " m · ±" + rgT + " rad" : "phase change Δφ over gauge G = " + G + " m · newest row · scale ±" + rgT + " rad", 8 * s, dY + 10 * s);
       mono(g, s, fs - 1); g.fillStyle = "rgba(230,237,246,.55)"; g.textAlign = "right"; g.fillText("+" + rgT, x0 - 4 * s, dmid - dh + 6 * s); g.fillText("−" + rgT, x0 - 4 * s, dmid + dh); g.textAlign = "left";
       if (stg === 2 && !reduce) { // the row joins the waterfall
-        g.strokeStyle = "rgba(242,160,61,.8)"; g.lineWidth = 1.5 * s; var ax = x0 - 14 * s - (narrow ? 0 : 0);
+        g.strokeStyle = "rgba(242,160,61,.8)"; g.lineWidth = 1.5 * s;
         g.beginPath(); g.moveTo(x1 - 10 * s, dY + 4 * s); g.lineTo(x1 - 10 * s, cY + hC - 3 * s); g.moveTo(x1 - 14 * s, cY + hC + 2 * s); g.lineTo(x1 - 10 * s, cY + hC - 3 * s); g.lineTo(x1 - 6 * s, cY + hC + 2 * s); g.stroke();
       }
-      if (tap) { // gauge bracket at the tap
-        var gx0 = Xz(zD - 1 - G / 2 - PL / 2), gx1 = Xz(zD + 1 + G / 2 + PL / 2), yb = dY + hD - 6 * s;
-        g.strokeStyle = "rgba(255,255,255,.6)"; g.lineWidth = 1; g.beginPath(); g.moveTo(gx0, yb - 4 * s); g.lineTo(gx0, yb); g.lineTo(gx1, yb); g.lineTo(gx1, yb - 4 * s); g.stroke();
-        mono(g, s, fs - 1); var gw = g.measureText("G + pulse").width, gxl = Math.max(x0, Math.min(x1 - gw, gx1 + 4 * s)); // label beside the bracket, on a dark backing
-        g.fillStyle = "rgba(5,12,23,.8)"; g.fillRect(gxl - 2 * s, yb - 8 * s, gw + 4 * s, 10 * s); g.fillStyle = "rgba(255,255,255,.8)"; g.fillText("G + pulse", gxl, yb);
-      }
+      // gauge brackets: one per tap when they are resolved, one around both when they merge
+      var half = 1 + G / 2 + PL / 2, br = two && !resolved() ? [[tz[0] - half, tz[1] + half]] : tz.map(function (z) { return [z - half, z + half]; });
+      var yb = dY + hD - 6 * s, gxr = 0;
+      g.strokeStyle = "rgba(255,255,255,.6)"; g.lineWidth = 1;
+      br.forEach(function (b) { var gx0 = Xz(b[0]), gx1 = Xz(b[1]); gxr = Math.max(gxr, gx1); g.beginPath(); g.moveTo(gx0, yb - 4 * s); g.lineTo(gx0, yb); g.lineTo(gx1, yb); g.lineTo(gx1, yb - 4 * s); g.stroke(); });
+      mono(g, s, fs - 1); var gt = br.length > 1 ? "G + pulse, each" : "G + pulse", gw = g.measureText(gt).width, gxl = Math.max(x0, Math.min(x1 - gw, gxr + 4 * s)); // label beside the bracket, on a dark backing
+      g.fillStyle = "rgba(5,12,23,.8)"; g.fillRect(gxl - 2 * s, yb - 8 * s, gw + 4 * s, 10 * s); g.fillStyle = "rgba(255,255,255,.8)"; g.fillText(gt, gxl, yb);
       // colour bar as in the hero panel
       var cbw = (narrow ? 40 : 64) * s, cbx = x1 - cbw - 9 * s, cby = dY + 5 * s;
       for (var k = 0; k < 64; k++) { var q2 = Math.round(k / 63 * 255) * 3; g.fillStyle = "rgb(" + LUT[q2] + "," + LUT[q2 + 1] + "," + LUT[q2 + 2] + ")"; g.fillRect(cbx + k / 64 * cbw, cby, cbw / 64 + 1, 5 * s); }
