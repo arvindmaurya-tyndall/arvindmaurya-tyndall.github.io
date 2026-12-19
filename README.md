@@ -11,7 +11,7 @@ docs/                  the published website (served by GitHub Pages)
   assets/js/content.js all text, records, links and figure credits
   assets/js/app.js     builds the page from content.js
   assets/js/das.js     hero DAS simulation
-  assets/js/demos.js   interactive research illustrations
+  assets/js/demos.js   interactive research illustrations and the DAS section demo
   assets/fonts/        IBM Plex (SIL Open Font Licence)
   figures/             images
   media/               experiment videos (mp4) and their poster frames
@@ -48,6 +48,7 @@ Notes:
 - `related` in a research area lists the DOIs of matching journal or proceedings records (or the exact title when there is no DOI) and `patent:NUMBER` for patents. They appear as Related work in the left column, which stays in view while the demos scroll past.
 - `collaborations` lists labs from the affiliations on joint papers: `name`, `url` (lab or department page), `place`, `note`, `people` (each with `name`, `scholar` as a Google Scholar https link, optional `note`) and `works`.
 - `vernier` is the two-cavity nano and micro displacement model (Opt. Lett. 49, 3588, 2024).
+- `otdr` is the phase-sensitive OTDR model in the Distributed acoustic sensing section. It is placed in the page template, not chosen in `content.js`; its lede, three stage lines and application chips are the `das` entry in `content.js`.
 - `profile` is the fibre-tip Fabry-Perot imaging model (J. Phys. D 58, 325102, 2025) and `pulse` is the virtual-Vernier pulse patch model (J. Lightwave Technol. 44(23), 10487, 2026).
 - `demo` in a research area can be `vernier`, `acoustic`, `minnaert`, `profile`, `pulse`, `vortex`, `traffic`, several of these separated by commas (for example `vortex,traffic`), or left empty.
 - Links must start with `https://`. Other links are ignored by the site on purpose.

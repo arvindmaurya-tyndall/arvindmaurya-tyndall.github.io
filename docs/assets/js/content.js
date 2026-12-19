@@ -11,19 +11,19 @@ window.SITE_CONTENT = {
  },
  "das": {
   "title": "Distributed acoustic sensing",
-  "summary": "A laser pulse travels along the fibre. Tiny imperfections in the glass scatter a little light back. When sound or vibration stretches a section of fibre, the phase of that returning light changes, so every few metres of cable acts as its own sensor.",
+  "summary": "A laser pulse travels along the fibre and tiny imperfections in the glass scatter a little light back. Where sound or vibration stretches the fibre, the phase of that light changes, so every few metres of cable works as its own sensor.",
   "steps": [
    {
     "title": "Send",
-    "text": "An interrogator launches short, coherent laser pulses into a standard telecom fibre."
+    "text": "A short coherent pulse enters a standard telecom fibre."
    },
    {
     "title": "Scatter",
-    "text": "Rayleigh backscatter returns from every point; its arrival time gives the position along the cable."
+    "text": "Rayleigh backscatter returns; arrival time t gives distance z = c·t/2n."
    },
    {
     "title": "Listen",
-    "text": "Phase changes between pulses reveal strain, giving one acoustic channel every few metres over tens of kilometres."
+    "text": "The phase change over a gauge length gives the strain at each channel."
    }
   ],
   "applications": [

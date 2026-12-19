@@ -450,6 +450,13 @@
   }
 
   window.DAS = {
+    /* lets another panel fire an event here, only while this panel is on screen */
+    trigger: function (type) {
+      var p = scene && scene.closest(".das-panel"), r = p && p.getBoundingClientRect();
+      if (!r || document.hidden || r.bottom < 0 || r.top > window.innerHeight) return;
+      trigger(type);
+      if (reduceMotion) { warm(R); repaint(); draw(); }
+    },
     init: function (reduce) {
       scene = document.getElementById("dasScene"); wf = document.getElementById("dasWaterfall");
       readEl = document.getElementById("dasRead"); capEl = document.getElementById("dasCaption");

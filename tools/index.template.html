@@ -29,12 +29,12 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-48.png" sizes="48x48" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="assets/css/site.css?v=30">
+<link rel="stylesheet" href="assets/css/site.css?v=31">
 <link rel="preload" href="assets/fonts/ibm-plex-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/ibm-plex-sans-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
-<script defer src="assets/js/content.js?v=30"></script>
-<script defer src="assets/js/das.js?v=30"></script>
-<script defer src="assets/js/app.js?v=30" data-demos="assets/js/demos.js?v=30"></script>
+<script defer src="assets/js/content.js?v=31"></script>
+<script defer src="assets/js/das.js?v=31"></script>
+<script defer src="assets/js/app.js?v=31" data-demos="assets/js/demos.js?v=31"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -105,14 +105,14 @@
   <section class="band dark" id="das" aria-labelledby="das-h">
     <div class="wrap">
       <div class="sec-head"><span class="num">01</span><h2 id="das-h" data-bind="das.title"></h2></div>
-      <p class="sec-lede" data-bind="das.summary"></p>
-      <ol class="steps" id="dasSteps"></ol>
-      <div class="sig-grid" id="sigGrid">
-        <div class="sig"><svg viewBox="0 0 120 70" aria-hidden="true"><path d="M10 64 L110 6" /></svg><h3>Moving vessel</h3><p>A slanted track: the slope is the ship's speed along the cable.</p></div>
-        <div class="sig"><svg viewBox="0 0 120 70" aria-hidden="true"><path d="M8 64 Q60 -40 112 64" /><path class="o" d="M8 70 Q60 -22 112 70" /></svg><h3>Whale call</h3><p>A hyperbola: its apex marks the point of the cable closest to the animal.</p></div>
-        <div class="sig"><svg viewBox="0 0 120 70" aria-hidden="true"><path d="M6 50 L114 34" /><path class="o" d="M6 58 L114 42" /><path class="o" d="M6 64 L114 50" /></svg><h3>Earthquake</h3><p>A near-straight line across the whole cable, followed by a long coda.</p></div>
+      <div class="das-grid">
+        <div class="das-txt">
+          <p class="sec-lede" data-bind="das.summary"></p>
+          <ol class="steps" id="dasSteps"></ol>
+          <ul class="chips" id="dasApps" aria-label="Applications"></ul>
+        </div>
+        <div class="demo pending" data-demo="otdr"><p class="cap">Simulated phase-sensitive OTDR: each pulse travels down the cable, light scattered back is timed to give distance, and the phase change over the gauge length becomes one row of the waterfall. Strain values are illustrative and pulse flight is slowed for viewing.</p></div>
       </div>
-      <ul class="chips" id="dasApps" aria-label="Applications"></ul>
     </div>
   </section>
 

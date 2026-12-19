@@ -137,6 +137,7 @@
       initDemo(entry.target);
     });
   }, { rootMargin: "800px 0px" });
+  if (!window.PRERENDER) document.querySelectorAll("#das .demo.pending[data-demo]").forEach(function (box) { if (nearby) nearby.observe(box); else initDemo(box); });
   (C.research || []).forEach(function (r, i) {
     var row = el("article", "area reveal");
     row.id = "r-" + (r.id || i);
