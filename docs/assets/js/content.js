@@ -10,8 +10,8 @@ window.SITE_CONTENT = {
   "footer": "© 2026 Arvind Kumar Maurya"
  },
  "das": {
-  "title": "How distributed acoustic sensing works",
-  "summary": "One pulse at a time: this model shows how a single measurement is made and what limits it. Move the tap, change the gauge length or the cable length and watch what can be resolved.",
+  "title": "Distributed acoustic sensing",
+  "summary": "Laser pulses sent along a standard telecom fibre turn it into a long line of acoustic sensors, with a channel every few metres. The model follows a single measurement and shows what sets the spatial resolution.",
   "steps": [
    {
     "title": "Send",

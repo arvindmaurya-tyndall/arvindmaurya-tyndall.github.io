@@ -29,12 +29,12 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-48.png" sizes="48x48" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="assets/css/site.css?v=32">
+<link rel="stylesheet" href="assets/css/site.css?v=33">
 <link rel="preload" href="assets/fonts/ibm-plex-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/ibm-plex-sans-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
-<script defer src="assets/js/content.js?v=32"></script>
-<script defer src="assets/js/das.js?v=32"></script>
-<script defer src="assets/js/app.js?v=32" data-demos="assets/js/demos.js?v=32"></script>
+<script defer src="assets/js/content.js?v=33"></script>
+<script defer src="assets/js/das.js?v=33"></script>
+<script defer src="assets/js/app.js?v=33" data-demos="assets/js/demos.js?v=33"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -104,15 +104,14 @@
 <main id="main">
   <section class="band dark" id="das" aria-labelledby="das-h">
     <div class="wrap">
-      <div class="sec-head"><span class="num">01</span><h2 id="das-h" data-bind="das.title">How distributed acoustic sensing works</h2></div>
+      <div class="sec-head"><span class="num">01</span><h2 id="das-h" data-bind="das.title">Distributed acoustic sensing</h2></div>
       <div class="das-grid">
         <div class="das-txt">
-          <p class="sec-lede" data-bind="das.summary">One pulse at a time: this model shows how a single measurement is made and what limits it. Move the tap, change the gauge length or the cable length and watch what can be resolved.</p>
+          <p class="sec-lede" data-bind="das.summary">Laser pulses sent along a standard telecom fibre turn it into a long line of acoustic sensors, with a channel every few metres. The model follows a single measurement and shows what sets the spatial resolution.</p>
           <ol class="steps" id="dasSteps"><li><h3>Send</h3><p>A short coherent pulse enters a standard telecom fibre.</p></li><li><h3>Scatter</h3><p>Rayleigh backscatter returns; arrival time t gives distance z = c·t/2n.</p></li><li><h3>Listen</h3><p>The phase change over a gauge length gives the strain at each channel.</p></li></ol>
           <ul class="chips" id="dasApps" aria-label="Applications"><li>Ocean acoustics</li><li>Seismology</li><li>Shipping lanes</li><li>Subsea cables</li><li>Pipelines</li><li>Road and rail</li></ul>
-          <p class="das-link">Ship, whale and earthquake signatures are in the <a href="#top">panel at the top</a> of the page.</p>
         </div>
-        <div class="demo pending" data-demo="otdr"><p class="cap">Simulated. Strain values are illustrative and pulse flight is slowed for viewing.</p></div>
+        <div class="demo pending" data-demo="otdr"><p class="cap">Taps closer than the gauge length plus pulse width merge into one event.</p></div>
       </div>
     </div>
   </section>

@@ -1399,7 +1399,7 @@
     slider(st, "Gauge length", 2, 50, 1, G, function (v) { return v + " m"; }, function (v) { G = v; status(); dirty(); });
     slider(st, "Cable length", 1, 100, 1, Lkm, function (v) { return v + " km"; }, function (v) { Lkm = v; L = v * 1000; zD = posF * L; wc = zD; posOut.textContent = kmTxt(zD); reset(); dirty(); });
     var ro = readout(st); ro.className = "wide"; ro.setAttribute("aria-live", "polite");
-    note(box, "Simulated. Strain values are illustrative and pulse flight is slowed for viewing.");
+    note(box, "Taps closer than the gauge length plus pulse width merge into one event.");
 
     // on narrow screens the application chips scroll sideways; make that row reachable by keyboard only then
     function chipsTab() { var u = document.getElementById("dasApps"); if (!u) return; if (u.scrollWidth > u.clientWidth + 1) u.setAttribute("tabindex", "0"); else u.removeAttribute("tabindex"); }
