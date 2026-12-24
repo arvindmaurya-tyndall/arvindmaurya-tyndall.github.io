@@ -1,6 +1,6 @@
 # Arvind Kumar Maurya, personal research website
 
-A static site with no server code, database, forms, cookies or third-party scripts. Everything the page shows comes from one file: `docs/assets/js/content.js`.
+A static site with no server code, database, forms, cookies or third-party scripts. The one outside request is the Flag Counter image in the Contact section (visitors by country; statistics at https://s05.flagcounter.com/more/IA0R), loaded on the published site only. Everything the page shows comes from one file: `docs/assets/js/content.js`.
 
 ## Folder layout
 

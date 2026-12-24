@@ -178,6 +178,11 @@ h2{font-size:clamp(26px,3vw,34px);margin:0;font-weight:600;letter-spacing:-.01em
 .links{display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin:0;padding:0}
 .links a{display:inline-block;border:1px solid var(--line-d);border-radius:8px;padding:8px 14px;color:#fff;font-size:14px}
 .links a:hover{border-color:var(--amber);text-decoration:none}
+.visitors{margin-top:40px}
+.visitors[hidden]{display:none}
+.visitors h3{font-size:15px;margin:0 0 12px}
+.visitors img{display:block;max-width:100%;height:auto}
+.visitors p{font-size:13px;color:var(--mute-d);margin:10px 0 0;max-width:52ch}
 .foot{margin:56px 0 0;font-size:13px;color:var(--mute-d)}
 
 /* lightbox */

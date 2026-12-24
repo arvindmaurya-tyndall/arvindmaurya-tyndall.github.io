@@ -438,6 +438,13 @@
     document.querySelectorAll(".reveal").forEach(function (n) { n.classList.add("in"); });
   }
 
+  // Visitor counter: loaded on the published site only, so previews and builds are not counted.
+  var vis = $("visitors"), visImg = $("visitorsImg");
+  if (vis && visImg && location.hostname === "arvindmaurya-tyndall.github.io") {
+    visImg.addEventListener("load", function () { vis.hidden = false; });
+    visImg.src = visImg.getAttribute("data-src");
+  }
+
   // Run the simulation after the first layout, not during record construction.
   if (window.DAS && !window.PRERENDER) {
     requestAnimationFrame(function () { setTimeout(function () { window.DAS.init(reduce); }, 0); });
