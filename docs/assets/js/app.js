@@ -9,7 +9,11 @@
   }
   if (!window.SITE_CONTENT) return; // retain the static records on a failed request
   var C = window.SITE_CONTENT;
-  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // The device setting "reduce motion" gives still frames. The visitor can start the animations for this visit.
+  var prefersReduce = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  var motionOn = /[?&]motion=on\b/.test(location.search);
+  try { motionOn = motionOn || sessionStorage.getItem("motion") === "on"; } catch (e) { /* storage blocked */ }
+  var reduce = prefersReduce && !motionOn;
 
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, text) {
@@ -436,6 +440,19 @@
     document.querySelectorAll(".reveal").forEach(function (n) { ro.observe(n); });
   } else {
     document.querySelectorAll(".reveal").forEach(function (n) { n.classList.add("in"); });
+  }
+
+  var motionBtn = $("motionBtn");
+  if (motionBtn && prefersReduce && !window.PRERENDER) {
+    motionBtn.textContent = reduce ? "Play animations" : "Stop animations";
+    motionBtn.hidden = false;
+    if (!reduce) document.documentElement.classList.add("motion-on");
+    motionBtn.addEventListener("click", function () {
+      var stored = false;
+      try { if (reduce) sessionStorage.setItem("motion", "on"); else sessionStorage.removeItem("motion"); stored = true; } catch (e) { /* storage blocked */ }
+      if (stored || !reduce) location.replace(location.pathname);
+      else location.replace(location.pathname + "?motion=on");
+    });
   }
 
   // Run the simulation after the first layout, not during record construction.
