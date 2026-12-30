@@ -3,5 +3,5 @@
   "private": true,
   "description": "Prerender step for the site",
   "scripts": { "prerender": "node prerender.js" },
-  "devDependencies": { "playwright": "^1.55.0" }
+  "devDependencies": { "playwright": "1.55.1" }
 }

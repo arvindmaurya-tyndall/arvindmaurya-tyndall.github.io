@@ -1,6 +1,12 @@
 /* Renders the page from window.SITE_CONTENT. Uses textContent only, never innerHTML. */
 (function () {
   "use strict";
+  /* GitHub Pages cannot send frame-ancestors or X-Frame-Options, so refuse to show the page inside another site (clickjacking) */
+  if (window.top !== window.self) {
+    document.documentElement.style.display = "none";
+    try { window.top.location.replace(window.location.href); } catch (e) { /* blocked by the framing page */ }
+    return;
+  }
   /* open at the top on every load or refresh, unless the address points to a section */
   if ("scrollRestoration" in history) history.scrollRestoration = "manual";
   if (!location.hash) {
@@ -444,7 +450,8 @@
 
   /* tabs: the side list shows one section at a time; the address keeps the open tab, so links and Back work */
   if (!window.PRERENDER) {
-    var hero = document.querySelector(".top .hero"), panels = { top: hero }, current = "top";
+    var hero = document.querySelector(".top .hero"), panels = Object.create(null), current = "top";
+    panels.top = hero;
     document.querySelectorAll("main > section[id], footer#contact").forEach(function (s) { panels[s.id] = s; });
     var homeLi = document.createElement("li"), homeA = el("a", null, "Home");
     homeA.href = "#top"; homeLi.appendChild(homeA); navlinks.insertBefore(homeLi, navlinks.firstChild);
@@ -452,7 +459,7 @@
     var panelFor = function (id) {
       if (!id || id === "top") return "top";
       if (id === "main") return current;
-      if (panels[id]) return id;
+      if (Object.prototype.hasOwnProperty.call(panels, id)) return id;
       var n = document.getElementById(id);
       if (n) for (var k in panels) if (panels[k] && panels[k].contains(n)) return k;
       return "top";

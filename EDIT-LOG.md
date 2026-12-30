@@ -60,6 +60,13 @@ The labs come from the affiliations on joint papers and patents. Names link to G
 - Without JavaScript, and in the prerender, every section is shown and the page scrolls as before.
 - The reserved demo heights were measured for full-width sections. With the side list, demos are narrower above 1100 px, so a placeholder can differ slightly from the live demo height.
 
+## Security (v39)
+
+- GitHub Pages ignores `_headers`, so `frame-ancestors` and `X-Frame-Options` never reach visitors. app.js hides the page when it is shown inside another site's frame and tries to open it at the top level instead.
+- The page CSP meta tag adds `upgrade-insecure-requests`; `404.html` has it too.
+- The prerender workflow can push to this repository, so its inputs are pinned: actions by full commit SHA (checkout and setup-node v4.4.0), Playwright at exactly 1.55.1 (it pins playwright-core itself), and `npm install --ignore-scripts`. Update these on purpose, not automatically.
+- Tab addresses are matched only against the page's own section ids (no inherited object properties), so addresses such as `#constructor` open Home.
+
 ## Indexing
 
 - `docs/index.html` is generated. Markup edits go in `tools/index.template.html`, then run `node tools/prerender.js` (or let the GitHub workflow do it after a push).
