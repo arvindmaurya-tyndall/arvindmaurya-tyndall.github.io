@@ -8,6 +8,7 @@ This is a record for future edits. The live site is https://arvindmaurya-tyndall
 - The FiO 2026 poster stays as it is.
 - Demo captions are generic. They don't cite a paper or author ("Maurya et al." and similar). They describe the physics and give the numbers.
 - Don't copy figures from IEEE all-rights-reserved papers, such as the JLT 2026 pulse patch paper, onto the site.
+- CV sync: the CV is served at docs/cv/Arvind-Kumar-Maurya-CV.pdf, built from 'Arvind Kumar Maurya CV 2026-12.docx' in the Arvind CV folder. Any change to publications, patents, positions, awards or service in content.js must also go into the CV docx, be re-exported to PDF and copied here in the same commit. The CV shows the Tyndall email only.
 - Writing style: plain and direct, no em dashes, sentence-case headings. No AI credits on the site.
 
 ## Collaborations section
@@ -59,6 +60,14 @@ The labs come from the affiliations on joint papers and patents. Names link to G
 - Above 1100 px the links form a fixed list on the left (216 px). From 821 to 1100 px they stay in the top bar, and at 820 px and below they sit in the menu.
 - Without JavaScript, and in the prerender, every section is shown and the page scrolls as before.
 - The reserved demo heights were measured for full-width sections. With the side list, demos are narrower above 1100 px, so a placeholder can differ slightly from the live demo height.
+
+## v40
+
+- Patent statuses were checked on InPASS (Application Status) on 30 December 2026: 202531039626 first examination report issued (request for examination 14/05/2025, published 20/06/2025); 202431039103 and 202331053335 reply to examination report filed, in amended examination; 202331051062 at hearing stage. Recheck them before quoting.
+- Home shows a Latest list: the three newest dated records from journals, proceedings, presentations and patents, linking to their tab. It is built in app.js, so it is not in the static copy.
+- From 821 to 1100 px the tabs sit behind the menu button, as on phones.
+- Favicon and PNG icons use the plum background (#1b1524) and the coral line.
+- Tested in Edge, Firefox and WebKit (Safari's engine) at 1280, 900 and 390 px. WebKit was tested on a local http copy with upgrade-insecure-requests removed, because that directive sends local http requests to https.
 
 ## Security (v39)
 

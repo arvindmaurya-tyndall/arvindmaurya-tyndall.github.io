@@ -411,28 +411,28 @@ window.SITE_CONTENT = {
    "title": "A computational interference modulation system and method for enhancing sensitivity of fiber interferometer-based sensing units",
    "inventors": "R. Jha, A. K. Maurya",
    "number": "202531039626",
-   "status": "Published"
+   "status": "Under examination, first examination report issued"
   },
   {
    "date": "2024",
    "title": "Optical system and method for capturing acoustic emissions in harsh environment",
    "inventors": "R. Jha, A. K. Maurya, R. Raj",
    "number": "202431039103",
-   "status": "Published"
+   "status": "Under examination, reply to examination report filed"
   },
   {
    "date": "2023",
    "title": "Traffic monitoring method and weigh-in-motion system using processed optical fiber interferometers",
    "inventors": "R. Jha, K. Chatterjee, A. K. Maurya, S. Dass, U. C. Sahoo",
    "number": "202331053335",
-   "status": "Published"
+   "status": "Under examination, reply to examination report filed"
   },
   {
    "date": "2023",
    "title": "Portable interferometry system for real-time surface profiling and displacement measurement with a large dynamic range",
    "inventors": "R. Jha, A. K. Maurya, K. Chatterjee",
    "number": "202331051062",
-   "status": "Published"
+   "status": "At hearing stage"
   }
  ],
  "collaborations": [
@@ -697,6 +697,10 @@ window.SITE_CONTENT = {
   "emailDomain": "tyndall.ie",
   "address": "Tyndall National Institute, University College Cork, Ireland",
   "links": [
+   {
+    "label": "CV (PDF)",
+    "url": "https://arvindmaurya-tyndall.github.io/cv/Arvind-Kumar-Maurya-CV.pdf"
+   },
    {
     "label": "Google Scholar",
     "url": "https://scholar.google.com/citations?user=H3co9I8AAAAJ"

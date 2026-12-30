@@ -412,6 +412,28 @@
     });
   } else { em.parentNode.remove(); }
 
+  /* latest: the three newest dated records, shown on the Home tab */
+  (function () {
+    var stats = $("stats"); if (!stats) return;
+    var pool = [];
+    (C.journals || []).forEach(function (r) { pool.push({ r: r, k: "Journal article", tab: "publications" }); });
+    (C.proceedings || []).forEach(function (r) { pool.push({ r: r, k: "Conference paper", tab: "publications" }); });
+    (C.presentations || []).forEach(function (r) { pool.push({ r: r, k: r.type ? r.type + " presentation" : "Presentation", tab: "presentations" }); });
+    (C.patents || []).forEach(function (r) { pool.push({ r: r, k: "Patent application", tab: "patents" }); });
+    pool = pool.filter(function (x) { return /^\d{4}/.test(String(x.r.date || "")); });
+    pool.sort(function (a, b) { var da = String(a.r.date), db = String(b.r.date); return da < db ? 1 : da > db ? -1 : 0; });
+    if (!pool.length) return;
+    var box = el("div", "latest"), h = el("p", "latest-h", "Latest"), ul = el("ul");
+    box.appendChild(h);
+    pool.slice(0, 3).forEach(function (x) {
+      var li = el("li");
+      li.appendChild(el("span", "latest-d", fmtDate(x.r.date) + " \u00b7 " + x.k));
+      var a = el("a", null, x.r.title || ""); a.href = "#" + x.tab;
+      li.appendChild(a); ul.appendChild(li);
+    });
+    box.appendChild(ul);
+    stats.parentNode.insertBefore(box, stats.nextSibling);
+  })();
   /* nav */
   var nav = $("nav"), menu = $("menu"), navlinks = $("navlinks");
   function onScroll() { nav.classList.toggle("solid", window.scrollY > 40); }
