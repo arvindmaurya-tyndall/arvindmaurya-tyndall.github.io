@@ -442,6 +442,37 @@
     document.querySelectorAll(".reveal").forEach(function (n) { n.classList.add("in"); });
   }
 
+  /* tabs: the side list shows one section at a time; the address keeps the open tab, so links and Back work */
+  if (!window.PRERENDER) {
+    var hero = document.querySelector(".top .hero"), panels = { top: hero }, current = "top";
+    document.querySelectorAll("main > section[id], footer#contact").forEach(function (s) { panels[s.id] = s; });
+    var homeLi = document.createElement("li"), homeA = el("a", null, "Home");
+    homeA.href = "#top"; homeLi.appendChild(homeA); navlinks.insertBefore(homeLi, navlinks.firstChild);
+    document.documentElement.classList.add("tabs");
+    var panelFor = function (id) {
+      if (!id || id === "top") return "top";
+      if (id === "main") return current;
+      if (panels[id]) return id;
+      var n = document.getElementById(id);
+      if (n) for (var k in panels) if (panels[k] && panels[k].contains(n)) return k;
+      return "top";
+    };
+    var show = function (id, jump) {
+      current = panelFor(id);
+      Object.keys(panels).forEach(function (k) { if (panels[k]) panels[k].hidden = k !== current; });
+      navlinks.querySelectorAll("a").forEach(function (a) {
+        var on = a.getAttribute("href") === "#" + current;
+        a.classList.toggle("on", on);
+        if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+      });
+      if (!jump) return;
+      var inner = id && id !== current && id !== "main" ? document.getElementById(id) : null;
+      if (inner) window.scrollTo({ top: inner.getBoundingClientRect().top + window.scrollY - 72, left: 0, behavior: "instant" });
+      else window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    };
+    window.addEventListener("hashchange", function () { show(location.hash.slice(1), true); });
+    show(location.hash.slice(1), !!location.hash);
+  }
   var motionBtn = $("motionBtn");
   if (motionBtn && prefersReduce && !window.PRERENDER) {
     motionBtn.textContent = reduce ? "Play animations" : "Stop animations";

@@ -384,3 +384,18 @@ h2{font-size:clamp(26px,3vw,34px);margin:0;font-weight:600;letter-spacing:-.01em
 @media (max-width:374px){.demo[data-demo=vernier]{min-height:1263px}}
 @media (max-width:360px){.demo[data-demo=vernier]{min-height:1283px}.demo[data-demo=profile]{min-height:1196px}}
 @media (max-width:340px){.demo[data-demo=vernier]{min-height:1303px}.demo[data-demo=profile]{min-height:1266px}}
+
+/* tabs: one section at a time, chosen from the list at the side (added by app.js, so pages without JavaScript scroll as before) */
+.tabs .nav{background:rgba(7,17,31,.96);box-shadow:0 1px 0 var(--line-d)}
+.tabs .hero[hidden],.tabs main>section[hidden],.tabs footer[hidden]{display:none!important}
+.tabs main>section,.tabs footer.contact{margin-top:64px;padding-top:clamp(36px,5vw,56px);min-height:calc(100vh - 64px);box-sizing:border-box}
+.tabs .nav ul a[aria-current=page]{color:#fff}
+@media (min-width:1101px){
+  .tabs body{padding-left:216px}
+  .tabs .nav ul{position:fixed;top:64px;left:0;bottom:0;width:216px;box-sizing:border-box;flex-direction:column;gap:2px;padding:20px 12px;background:var(--night);border-right:1px solid var(--line-d);overflow-y:auto}
+  .tabs .nav ul a{display:block;padding:10px 14px;border-radius:8px;font-size:15px}
+  .tabs .nav ul a:hover{background:rgba(255,255,255,.05)}
+  .tabs .nav ul a.on{background:rgba(255,255,255,.08);box-shadow:inset 3px 0 0 var(--amber)}
+}
+@media (min-width:821px) and (max-width:1100px){.tabs .nav ul{gap:16px}.tabs .nav ul a{font-size:13.5px}.tabs .nav ul a.on{box-shadow:0 2px 0 var(--amber)}}
+@media (max-width:820px){.tabs .nav ul a.on{color:var(--amber)}}

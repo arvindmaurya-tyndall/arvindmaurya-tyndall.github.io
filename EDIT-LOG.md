@@ -53,6 +53,13 @@ The labs come from the affiliations on joint papers and patents. Names link to G
 
 - Light sections use soft gradients that start and end on the same tone (#f6f7f4), so neighbouring sections blend. Dark sections use navy gradients.
 
+## Tabs
+
+- v37: the page shows one section at a time. app.js adds a Home tab and the `tabs` class on `<html>`, then hides every section except the one named in the address (`#research`, `#contact`, or an id inside a section such as `#r-computational`). Back and Forward and the hero buttons switch tabs.
+- Above 1100 px the links form a fixed list on the left (216 px). From 821 to 1100 px they stay in the top bar, and at 820 px and below they sit in the menu.
+- Without JavaScript, and in the prerender, every section is shown and the page scrolls as before.
+- The reserved demo heights were measured for full-width sections. With the side list, demos are narrower above 1100 px, so a placeholder can differ slightly from the live demo height.
+
 ## Indexing
 
 - `docs/index.html` is generated. Markup edits go in `tools/index.template.html`, then run `node tools/prerender.js` (or let the GitHub workflow do it after a push).
