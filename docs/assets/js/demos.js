@@ -1,7 +1,7 @@
 /* Interactive models of the physics behind each research area. Simulated signals, not measured data. */
 (function () {
   "use strict";
-  var AMBER = "#f2a03d", CYAN = "#4fd1e0", TXT = "rgba(230,237,246,.75)", GRID = "rgba(230,237,246,.1)";
+  var AMBER = "#ff8a80", CYAN = "#4fd1e0", TXT = "rgba(230,237,246,.75)", GRID = "rgba(230,237,246,.1)";
 
   function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
   function setup(box, label) {
@@ -61,7 +61,7 @@
   }
   function axes(st, xl, yl) {
     var g = st.g, s = st.s;
-    g.fillStyle = "#050c17"; g.fillRect(0, 0, st.W, st.H);
+    g.fillStyle = "#0d0a12"; g.fillRect(0, 0, st.W, st.H);
     g.strokeStyle = GRID; g.lineWidth = 1;
     for (var i = 1; i < 6; i++) { var y = st.H * i / 6; g.beginPath(); g.moveTo(0, y); g.lineTo(st.W, y); g.stroke(); }
     g.fillStyle = TXT; g.font = (10.5 * s) + "px PlexMono, monospace";
@@ -203,7 +203,7 @@
       var g = st.g, s = st.s, W = st.W, H = st.H, wide = W / s >= 520, nar = W / s < 340, gap = 8 * s, A, B, C, E, fs = wide ? 10 : 9;
       var LR = LRof(u), fsrRn = u <= 0 ? FSRR : LAM * LAM / (2 * LR), vR = vis(fsrRn), vS = vis(LAM * LAM / (2 * L)), aV = 1 - ease(u), aS = ease(u), dL = L - LS0;
       var stable = u < 0.001 ? 0 : u > 0.999 ? 1 : -1;
-      g.fillStyle = "#050c17"; g.fillRect(0, 0, W, H);
+      g.fillStyle = "#0d0a12"; g.fillRect(0, 0, W, H);
       if (wide) { A = [0, 0, W, H * 0.3]; B = [0, H * 0.3 + gap, W, H * 0.4 - gap]; C = [0, H * 0.7 + gap, W * 0.58 - gap / 2, H * 0.3 - gap]; E = [W * 0.58 + gap / 2, H * 0.7 + gap, W * 0.42 - gap / 2, H * 0.3 - gap]; }
       else { A = [0, 0, W, H * 0.25]; B = [0, H * 0.25 + gap, W, H * 0.37 - gap]; C = [0, H * 0.62 + gap, W, H * 0.18 - gap]; E = [0, H * 0.8 + gap, W, H * 0.2 - gap]; }
 
@@ -426,9 +426,9 @@
       var dt = reduce ? 0 : Math.min(0.05, Math.max(0, time - lastT)); lastT = time; tv += dt; if (reduce) tv = 0.28 / VIS;
       if (dirty) { computeFFT(); dirty = false; }
       var g = st.g, s = st.s, W = st.W, H = st.H, narrow = W / s < 520;
-      g.fillStyle = "#050c17"; g.fillRect(0, 0, W, H); mono(g, s, 9.5);
+      g.fillStyle = "#0d0a12"; g.fillRect(0, 0, W, H); mono(g, s, 9.5);
       var ph = 2 * Math.PI * VIS * tv, pNow = Pk * Math.sin(ph), dL = dLof(pNow), lam0 = peak(0), lam = peak(dL), dlam = lam - lam0;
-      var badge = function (n, x, y, label) { g.fillStyle = AMBER; g.beginPath(); g.arc(x, y, 6.5 * s, 0, 7); g.fill(); g.fillStyle = "#050c17"; g.textAlign = "center"; g.fillText(String(n), x, y + 3.3 * s); g.textAlign = "left"; if (label) { g.fillStyle = TXT; g.fillText(label, x + 10 * s, y + 3.3 * s); } };
+      var badge = function (n, x, y, label) { g.fillStyle = AMBER; g.beginPath(); g.arc(x, y, 6.5 * s, 0, 7); g.fill(); g.fillStyle = "#0d0a12"; g.textAlign = "center"; g.fillText(String(n), x, y + 3.3 * s); g.textAlign = "left"; if (label) { g.fillStyle = TXT; g.fillText(label, x + 10 * s, y + 3.3 * s); } };
       // ---------- top: the real sensor in see-through cross-section, sound arriving from the water ----------
       // after Fig. S1: FC connector sensing head (ferrule with cleaved fibre) mated to a square flange; 90 µm metal foil over a 6 mm hole
       var tY0 = 24 * s, devY1 = narrow ? H * 0.25 : H * 0.46, tY1 = narrow ? H * 0.45 : devY1;
@@ -707,7 +707,7 @@
       var acq = slow ? Math.max(0, Math.min(1, (phase - 0.3) / 0.3)) : 1; // spectrum is read once the stage has settled
       if (reduce) cur = pxy((N / 2) * N + 20);
       var g = st.g, s = st.s, W = st.W, H = st.H, wide = W / s >= 600;
-      g.fillStyle = "#050c17"; g.fillRect(0, 0, W, H);
+      g.fillStyle = "#0d0a12"; g.fillRect(0, 0, W, H);
       var gap = 8 * s, A, B, Cm, D;
       if (wide) {
         var lw = W * 0.5 - gap / 2;
@@ -847,7 +847,7 @@
       var delta = fsrS - fsrR, M = fsrR / delta, envShift = dlam * fsrR / (fsrR - fsrS);
       ro.textContent = "δ = " + delta.toFixed(2) + " nm · M ≈ " + M.toFixed(1) + " · envelope period " + (fsrS * fsrR / delta).toFixed(0) + " nm";
       var g = st.g, s = st.s, W = st.W, H = st.H, wide = W / s >= 600, gap = 8 * s, A, B, T1, T2;
-      g.fillStyle = "#050c17"; g.fillRect(0, 0, W, H);
+      g.fillStyle = "#0d0a12"; g.fillRect(0, 0, W, H);
       if (wide) {
         A = [0, 0, W * 0.44, H * 0.47]; B = [W * 0.44 + gap, 0, W * 0.56 - gap, H * 0.47];
         T1 = [0, H * 0.47 + gap, W, H * 0.22]; T2 = [0, H * 0.69 + 2 * gap, W, H * 0.31 - 2 * gap];
@@ -1068,7 +1068,7 @@
       var dt = reduce ? 0 : Math.min(0.05, Math.max(0, time - lastT)); lastT = time;
       if (!reduce) { var ns = Math.min(400, Math.round(dt * fs)); for (var q = 0; q < ns; q++) sample(); stepWake(dt); if (++frames % 10 === 0 && filled > 3000) acf(); }
       var g = st.g, s = st.s, W = st.W, H = st.H, narrow = W / s < 520;
-      g.fillStyle = "#050c17"; g.fillRect(0, 0, W, H); mono(g, s, 9.5);
+      g.fillStyle = "#0d0a12"; g.fillRect(0, 0, W, H); mono(g, s, 9.5);
       // pipe with vorticity
       var bandH = 30 * s, lead = bandH + 26 * s, pipeH = Math.min(H * 0.4, (W - 16 * s) / XL * Dp), ppm = pipeH / Dp, ox = (W - XL * ppm) / 2, top = lead;
       var X = function (mm) { return ox + mm * ppm; }, Y = function (mm) { return top + (mm + Dp / 2) * ppm; };
@@ -1179,7 +1179,7 @@
     var dot = function (x, y, r, fill) { var p = P(x, y); g.beginPath(); g.arc(p[0], p[1], Math.max(1.2 * s, r * hk), 0, 7); g.fillStyle = fill; g.fill(); };
     var wheel = function (x, r, spokes) {
       var p = P(x, r), rr = Math.max(2 * s, r * hk);
-      g.beginPath(); g.arc(p[0], p[1], rr, 0, 7); g.fillStyle = spokes ? "rgba(5,12,23,.2)" : "#0b0f15"; g.fill();
+      g.beginPath(); g.arc(p[0], p[1], rr, 0, 7); g.fillStyle = spokes ? "rgba(13,10,18,.2)" : "#0b0f15"; g.fill();
       g.strokeStyle = "#cfd8e3"; g.lineWidth = (spokes ? 1 : 1.4) * s; g.stroke();
       g.beginPath(); g.arc(p[0], p[1], Math.max(0.8 * s, rr * (spokes ? 0.12 : 0.4)), 0, 7); g.fillStyle = "#8a96a6"; g.fill();
     };
@@ -1285,7 +1285,7 @@
       var dt = reduce ? 0 : Math.min(0.05, Math.max(0, time - lastT)); lastT = time;
       if (!reduce) update(dt);
       var g = st.g, s = st.s, W = st.W, H = st.H, narrow = W / s < 560;
-      g.fillStyle = "#050c17"; g.fillRect(0, 0, W, H); mono(g, s, 9.5);
+      g.fillStyle = "#0d0a12"; g.fillRect(0, 0, W, H); mono(g, s, 9.5);
       var L0 = 8 * s, L1 = narrow ? W - 8 * s : W * 0.6, rY0 = 18 * s, rY1 = narrow ? H * 0.27 : H * 0.36;
       var XM = function (m) { return L0 + (L1 - L0) * (m - X0) / (X1 - X0); }, ppm = (L1 - L0) / (X1 - X0), cyR = (rY0 + rY1) / 2;
       // road in side view, probes buried just under the surface
@@ -1485,7 +1485,7 @@
     var off = document.createElement("canvas"), og = off.getContext("2d"), oimg = null, tSim = 0, acc = 0, lastT = 0;
     function reset() {
       tapWindow();
-      off.width = nCh; off.height = NR; og.fillStyle = "#050c17"; og.fillRect(0, 0, nCh, NR);
+      off.width = nCh; off.height = NR; og.fillStyle = "#0d0a12"; og.fillRect(0, 0, nCh, NR);
       oimg = og.createImageData(nCh, 1);
       status();
     }
@@ -1529,7 +1529,7 @@
     }
 
     function rtext(g, t, x, y) { g.fillText(t, x - g.measureText(t).width, y); }
-    function bk(g, t, x, y, s) { g.fillStyle = "rgba(5,12,23,.8)"; g.fillRect(x - 3 * s, y - 9 * s, g.measureText(t).width + 6 * s, 12 * s); }
+    function bk(g, t, x, y, s) { g.fillStyle = "rgba(13,10,18,.8)"; g.fillRect(x - 3 * s, y - 9 * s, g.measureText(t).width + 6 * s, 12 * s); }
     function lbl(g, t, x, y, x0, x1) { var w = g.measureText(t).width; g.fillText(t, Math.max(x0, Math.min(x1 - w, x - w / 2)), y); }
 
     frameFn = function (time) {
@@ -1537,7 +1537,7 @@
       if (!reduce) { acc += dt * ROWS_PER_S; var n = 0; while (acc >= 1 && n < 4) { pushRow(); acc -= 1; n++; } if (acc > 4) acc = 0; }
       var g = st.g, s = st.s, W = st.W, H = st.H, narrow = W / s < 420, fs = narrow ? 8.5 : 9.5, two = src === "two", tz = taps();
       var ph = reduce ? CYC * 0.86 : time % CYC, stg = ph < 0.5 ? 0 : ph < 2.4 ? 1 : 2; setStage(stg);
-      g.fillStyle = "#050c17"; g.fillRect(0, 0, W, H);
+      g.fillStyle = "#0d0a12"; g.fillRect(0, 0, W, H);
       var x0 = (narrow ? 46 : 66) * s, x1 = W - 8 * s, xw = x1 - x0;
       var hA = 50 * s, hB = 46 * s, hD = 50 * s, gap = 5 * s;
       var aY = 0, bY = hA + gap, dY = H - hD, cY = bY + hB + gap, hC = dY - gap - cY;
@@ -1595,13 +1595,13 @@
       g.fillText("now", x0 - 4 * s, cY + hC - 2 * s);
       g.fillText("-" + (NR * DTR).toFixed(1) + " s", x0 - 4 * s, cY + 9 * s); g.textAlign = "left";
       var tk = (zD / 1000).toFixed(2) + " km ± " + (ZW / 2).toFixed(0) + " m";
-      g.fillStyle = "rgba(5,12,23,.72)"; g.fillRect(x0 + 2 * s, cY + 2 * s, g.measureText(tk).width + 6 * s, 11 * s);
+      g.fillStyle = "rgba(13,10,18,.72)"; g.fillRect(x0 + 2 * s, cY + 2 * s, g.measureText(tk).width + 6 * s, 11 * s);
       g.fillStyle = "rgba(230,237,246,.8)"; g.fillText(tk, x0 + 5 * s, cY + 10 * s);
       mono(g, s, fs - 0.5);
       var foot = two ? (narrow ? verdict(true) : "2 and 3 Hz taps · " + verdict(false)) : (narrow ? "" : "2 Hz tap, 2 m section · ") + "width ≈ G + pulse = " + (G + PL).toFixed(1) + " m";
       if (g.measureText(foot).width > xw - 12 * s) foot = two ? verdict(true) : "width ≈ G + pulse = " + (G + PL).toFixed(1) + " m"; // fall back to shorter forms when it would not fit
       if (two && g.measureText(foot).width > xw - 12 * s) foot = SEP + " m · res ≈ " + (G + PL).toFixed(1) + " m: " + (resolved() ? "two events" : "overlap");
-      g.fillStyle = "#050c17"; var sw = g.measureText(foot).width; g.fillRect(x0 + 1 * s, cY + hC - 18 * s, Math.min(xw - 2 * s, sw + 10 * s), 16 * s); // opaque, so the text never sits on the band
+      g.fillStyle = "#0d0a12"; var sw = g.measureText(foot).width; g.fillRect(x0 + 1 * s, cY + hC - 18 * s, Math.min(xw - 2 * s, sw + 10 * s), 16 * s); // opaque, so the text never sits on the band
       g.fillStyle = two ? (resolved() ? CYAN : AMBER) : "#fff"; g.fillText(foot, x0 + 6 * s, cY + hC - 6 * s);
 
       /* D: phase change over the gauge, the newest row */
@@ -1634,7 +1634,7 @@
       g.strokeStyle = "rgba(255,255,255,.6)"; g.lineWidth = 1;
       br.forEach(function (b) { var gx0 = Xz(b[0]), gx1 = Xz(b[1]); gxr = Math.max(gxr, gx1); g.beginPath(); g.moveTo(gx0, yb - 4 * s); g.lineTo(gx0, yb); g.lineTo(gx1, yb); g.lineTo(gx1, yb - 4 * s); g.stroke(); });
       mono(g, s, fs - 1); var gt = br.length > 1 ? "G + pulse, each" : "G + pulse", gw = g.measureText(gt).width, gxl = Math.max(x0, Math.min(x1 - gw, gxr + 4 * s)); // label beside the bracket, on a dark backing
-      g.fillStyle = "rgba(5,12,23,.8)"; g.fillRect(gxl - 2 * s, yb - 8 * s, gw + 4 * s, 10 * s); g.fillStyle = "rgba(255,255,255,.8)"; g.fillText(gt, gxl, yb);
+      g.fillStyle = "rgba(13,10,18,.8)"; g.fillRect(gxl - 2 * s, yb - 8 * s, gw + 4 * s, 10 * s); g.fillStyle = "rgba(255,255,255,.8)"; g.fillText(gt, gxl, yb);
       // colour bar as in the hero panel
       var cbw = (narrow ? 40 : 64) * s, cbx = x1 - cbw - 9 * s, cby = dY + 5 * s;
       for (var k = 0; k < 64; k++) { var q2 = Math.round(k / 63 * 255) * 3; g.fillStyle = "rgb(" + LUT[q2] + "," + LUT[q2 + 1] + "," + LUT[q2 + 2] + ")"; g.fillRect(cbx + k / 64 * cbw, cby, cbw / 64 + 1, 5 * s); }

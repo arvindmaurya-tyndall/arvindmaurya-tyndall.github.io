@@ -460,6 +460,8 @@
     var show = function (id, jump) {
       current = panelFor(id);
       Object.keys(panels).forEach(function (k) { if (panels[k]) panels[k].hidden = k !== current; });
+      // Canvases measured while hidden have no size; a resize makes the hero simulation measure again.
+      window.dispatchEvent(new Event("resize"));
       navlinks.querySelectorAll("a").forEach(function (a) {
         var on = a.getAttribute("href") === "#" + current;
         a.classList.toggle("on", on);

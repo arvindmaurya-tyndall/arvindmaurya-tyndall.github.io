@@ -222,7 +222,7 @@
     var landY = H * 0.27, seaY = H * 0.31, shore = px(W, ON);
     function bedY(km) { return km <= ON ? landY + 5 * s : seaY + (H * 0.5) * (1 - Math.exp(-(km - ON) / 3.2)) + Math.sin(km * 2.7) * 2 * s + 6 * s; }
     g.clearRect(0, 0, W, H);
-    var sky = g.createLinearGradient(0, 0, 0, seaY); sky.addColorStop(0, "#0b1a2e"); sky.addColorStop(1, "#122a45");
+    var sky = g.createLinearGradient(0, 0, 0, seaY); sky.addColorStop(0, "#1b1524"); sky.addColorStop(1, "#122a45");
     g.fillStyle = sky; g.fillRect(0, 0, W, seaY);
     var sea = g.createLinearGradient(0, seaY, 0, H); sea.addColorStop(0, "#0e3553"); sea.addColorStop(1, "#061526");
     g.fillStyle = sea; g.fillRect(shore - 10 * s, seaY, W, H);
@@ -292,7 +292,7 @@
   function drawPlan(ev, W, H, s) {
     var bw = Math.min(150 * s, W * 0.3), bh = 54 * s, bx = W - bw - 8 * s, by = 8 * s;
     var g = sctx, cx = function (km) { return bx + 8 * s + (bw - 16 * s) * km / L; }, cy = function (y) { return by + bh / 2 + 4 * s + y / 2.2 * (bh / 2 - 10 * s); };
-    g.fillStyle = "rgba(5,12,23,.72)"; g.strokeStyle = "rgba(230,237,246,.18)"; g.lineWidth = s;
+    g.fillStyle = "rgba(13,10,18,.72)"; g.strokeStyle = "rgba(230,237,246,.18)"; g.lineWidth = s;
     g.beginPath(); g.rect(bx, by, bw, bh); g.fill(); g.stroke();
     g.fillStyle = "rgba(230,237,246,.55)"; g.font = (8.5 * s) + "px PlexMono, monospace"; g.fillText("plan view", bx + 6 * s, by + 11 * s);
     g.strokeStyle = "rgba(230,237,246,.45)"; g.beginPath(); g.moveTo(cx(0), cy(0)); g.lineTo(cx(L), cy(0)); g.stroke();
@@ -309,7 +309,7 @@
   function drawWaterfall() {
     var W = wf.width, H = wf.height, g = wctx, s = pixelScale, x0 = px(W, 0), x1 = px(W, L);
     octx.putImageData(img, 0, 0);
-    g.fillStyle = "#050c17"; g.fillRect(0, 0, W, H);
+    g.fillStyle = "#0d0a12"; g.fillRect(0, 0, W, H);
     g.imageSmoothingEnabled = true;
     g.save(); g.translate(0, H); g.scale(1, -1); g.drawImage(off, x0, 0, x1 - x0, H); g.restore();
     var rowH = H / R;
@@ -351,7 +351,7 @@
     }
     // colour bar
     var bw = 74 * s, bh = 6 * s, bx = x1 - bw - 4 * s, by = H - 18 * s, lut = view === "detect" ? lutZ : lutS;
-    g.fillStyle = "rgba(5,12,23,.75)"; g.fillRect(bx - 34 * s, by - 13 * s, bw + 38 * s, 30 * s);
+    g.fillStyle = "rgba(13,10,18,.75)"; g.fillRect(bx - 34 * s, by - 13 * s, bw + 38 * s, 30 * s);
     for (var k = 0; k < bw; k++) { var c = Math.round(k / bw * 255) * 3; g.fillStyle = "rgb(" + lut[c] + "," + lut[c + 1] + "," + lut[c + 2] + ")"; g.fillRect(bx + k, by, 1, bh); }
     g.fillStyle = "rgba(230,237,246,.7)"; g.font = (8.5 * s) + "px PlexMono, monospace";
     if (view === "detect") { g.fillText("z avg", bx - 32 * s, by + 6 * s); g.fillText("0", bx, by - 3 * s); g.textAlign = "right"; g.fillText("4.5", bx + bw, by - 3 * s); }

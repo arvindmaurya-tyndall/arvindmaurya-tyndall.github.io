@@ -51,7 +51,7 @@ The labs come from the affiliations on joint papers and patents. Names link to G
 
 ## Design
 
-- Light sections use soft gradients that start and end on the same tone (#f6f7f4), so neighbouring sections blend. Dark sections use navy gradients.
+- v38 palette: coral accent #ff8a80 (darker #b3362f on light backgrounds), plum-navy dark sections (#130f1a, #1b1524, #261d31), blush light sections (#faf7f6, #f4eeec) and teal #4fd1e0 kept as the second colour. The CSS variable is still called --amber. Light sections use soft gradients that start and end on the same tone (#faf6f5), so neighbouring sections blend. The colours inside the data plots (waterfall colour scale, sea in the hero scene) were left as they were. The favicon still uses the old navy and amber.
 
 ## Tabs
 
