@@ -5,6 +5,8 @@
   "use strict";
   var AC = window.AudioContext || window.webkitAudioContext;
   var ctx = null, bus, comp, master, noiseBuf = null;
+  /* level trims in dB, set from measured RMS so each sound sits at a similar level on its own */
+  var TRIM = { ship: -3, cable: -9, swell: 11, fence: 9, longboard: 6, manhole: 4, walk: 3, whale: 2, anchor: 2, quake: 0, car: 0, run: 0, construction: -1 };
   var on = {}, voices = {}, seen = {}, paused = false;
 
   function setup() {
@@ -28,7 +30,7 @@
   /* one voice per event type: its gain is the only thing that touches the mix */
   function voice(type) {
     if (voices[type]) return voices[type];
-    var g = ctx.createGain(); g.gain.value = 0; g.connect(bus);
+    var g = ctx.createGain(), tr = ctx.createGain(); g.gain.value = 0; tr.gain.value = Math.pow(10, (TRIM[type] || 0) / 20); g.connect(tr); tr.connect(bus);
     var v = { g: g, srcs: [], level: 0 };
     voices[type] = v; remix();
     return v;
@@ -102,7 +104,7 @@
       o.frequency.value = base * r; env(g, t0, 0.002, peak / (i + 1), 0.9 / (1 + i * 0.5)); chain([o, g, v.g]); o.start(t0); o.stop(t0 + 1.2);
     });
   }
-  function thud(type, peak) { tone(type, 120, 45, peak, 0.12); burst(type, 220, 0.8, "lowpass", peak * 0.6, 0.08); }
+  function thud(type, peak) { tone(type, 120, 45, peak, 0.12); burst(type, 220, 0.8, "lowpass", peak * 0.6, 0.08); burst(type, 650, 1.2, "bandpass", peak * 0.5, 0.04); }
 
   function cue(ev, kind) {
     var A = Math.min(1.5, ev.cueA || 0.6);
@@ -124,6 +126,7 @@
       if (!want) kill(type);
       return true;
     },
+    debug: function () { return { ctx: ctx, master: master, voices: voices }; },
     pause: function (p) {
       paused = p; if (!ctx) return;
       if (p) ctx.suspend(); else if (Object.keys(on).some(function (k) { return on[k]; })) ctx.resume();
@@ -156,6 +159,11 @@
             var at = 0.4 + c * ev.every + ev.d / ev.c;
             if (tt >= at && !s["c" + c]) { s["c" + c] = 1; tone("whale", 190, 140, 0.6, Math.max(0.8, ev.len * 0.8)); }
           }
+        } else if (type === "anchor") {
+          if (tt < ev.fall && Math.random() < 0.6) burst("anchor", 2200 + Math.random() * 1800, 5, "bandpass", 0.3, 0.05);
+          var ti = ev.fall + ev.h / ev.c;
+          if (tt >= ti && !s.i) { s.i = 1; burst("anchor", 180, 0.8, "lowpass", 1.0, 1.2); tone("anchor", 90, 40, 0.7, 1.1); clang("anchor", 140, 0.15); }
+          if (tt >= ti + 1.3 && !s.j) { s.j = 1; burst("anchor", 260, 0.8, "lowpass", 0.4, 0.8); }
         } else if (type === "quake") {
           var rmin = Math.sqrt((ev.xe - 12) * (ev.xe - 12) + ev.yo * ev.yo), tS = 0.6 + rmin / ev.vs - rmin / ev.vp;
           if (tt >= 0.6 && !s.p) { s.p = 1; burst("quake", 140, 0.7, "lowpass", 0.6, 1.6); tone("quake", 70, 45, 0.4, 1.5); }

@@ -15,7 +15,7 @@
   var scale = "min", view = "strain", reduceMotion = false, warming = false;
   var t = 0, rowCount = 0, visible = true, lastAuto = -1e9, frame = 0;
   var head = 0, pixelScale = 1;
-  var cycle = ["ship", "whale", "walk", "quake", "car", "fence", "ship", "manhole", "run", "construction", "longboard", "swell", "cable"], cycleIdx = 0, active = "idle";
+  var cycle = ["ship", "whale", "walk", "quake", "car", "fence", "ship", "manhole", "anchor", "run", "construction", "longboard", "swell", "cable"], cycleIdx = 0, active = "idle";
   var events = [], vehicles = [], picks = [];
   var coup = new Float32Array(N), bad = new Uint8Array(N);
   var mu = new Float32Array(N), sd = new Float32Array(N), eSm = new Float32Array(N);
@@ -28,6 +28,7 @@
     crossing: "Ship crossing the cable. Noise is strongest where the ship passes overhead and fades with distance either side, so the energy narrows to a waist. The waist marks where and when it crossed.",
     whale: "Fin whale calls. Each call reaches the nearest part of the cable first, so arrivals form hyperbolas. The apex sits above the animal and the curvature follows the speed of sound in water, about 1.5 km/s.",
     quake: "Regional earthquake. The P wave arrives first, then a stronger S wave and a long coda. Both fronts are tilted because the source lies beyond the far end of the cable. The S-P delay gives the distance.",
+    anchor: "Anchor drop near the cable. Anchoring and dragging are a leading cause of subsea cable damage. The impact on the seabed reaches the fibre as a hyperbola, first at the closest point and then on either side, so its apex shows where it happened. Picked up in real time, this lets an operator warn a vessel before an anchor drags across the cable.",
     swell: "Ocean swell. Long waves of about 10 s period press on the seabed as they pass, so the subsea cable shows slow stripes moving towards the shore. They sit below the detection band, so the Detection view hardly shows them.",
     car: "Car on the road over the onshore cable. Tyre and engine vibration leave a straight slanted line; at 10 to 20 m/s it crosses the onshore section in about a minute.",
     walk: "Person walking along the cable. Each footstep is a small impact, and its ground wave spreads either side at a few hundred m/s, so steps show as small V shapes about 0.55 s apart that drift with the walker.",
@@ -106,6 +107,9 @@
     events.push(ev);
     return ev;
   }
+  /* anchor drop (illustrative): the anchor falls, then its seabed impact reaches the cable as a hyperbola,
+     with a weaker arrival as the chain settles; distance and wave speed are random each time */
+  function spawnAnchor() { events.push({ type: "anchor", t0: t, xa: 2.5 + Math.random() * 5, h: 0.05 + Math.random() * 0.25, c: 0.3 + Math.random() * 0.5, fall: 1.5, life: 12 }); }
   function spawnSwell() { events.push({ type: "swell", t0: t, period: 10, lam: 0.12, life: 40 }); }
   /* ground impacts: each hit spreads both ways at about 250 m/s and fades within a few tens of metres */
   var VG = 0.25, GW = 0.035;
@@ -163,6 +167,15 @@
           else if (ev.type === "manhole" && tt > 1.2 && tt < 4.6) { var em2 = 0.03 * Math.exp(-dl * dl / 0.0003); e += em2 * expo(); v += gauss() * Math.sqrt(em2); }
           else if (ev.type === "construction") { var eh = 0.012 * Math.exp(-dl * dl / 0.002); e += eh * (0.6 + 0.8 * Math.random()); v += gauss() * Math.sqrt(eh); }
           var im = impactAt(ev, x, now, h) * Math.min(1.3, coup[i]); v += im; e += 0.6 * im * im;
+        } else if (ev.type === "anchor") {
+          var dxa = Math.abs(x - ev.xa);
+          if (dxa < 0.9) {
+            var ga = 1.4 * Math.min(1.3, coup[i]) / (1 + dxa / 0.25), ra = Math.sqrt(dxa * dxa + ev.h * ev.h) / ev.c;
+            [[0, 1.0], [1.3, 0.35]].forEach(function (ar) {
+              var u = tt - ev.fall - ar[0] - ra;
+              if (u > -h && u < 2.5) { var uu = Math.max(0, u), wa = ar[1] * ga * Math.exp(-uu / 0.35) * (1 - Math.exp(-uu * 40 - 0.2)); v += wa * (0.8 * Math.sin(2 * Math.PI * 5 * uu) + 0.4 * gauss()); e += 0.7 * wa * wa; }
+            });
+          }
         } else if (ev.type === "swell") {
           if (x > ON) { var sw = 0.16 * Math.min(1, tt / 6) * Math.min(1, (ev.life - tt) / 6) * Math.exp(-(x - ON) / 7); v += sw * Math.sin(2 * Math.PI * (tt / ev.period + (x - ON) / ev.lam)); e += 0.002 * sw; }
         } else if (ev.type === "quake") {
@@ -335,6 +348,13 @@
         drawPlan(ev, W, H, s);
       } else if (LAND[ev.type]) {
         drawLand(g, ev, px(W, Math.max(0, Math.min(ON, ev.s))), landY - 2 * s, s, tt);
+      } else if (ev.type === "anchor") {
+        var ax = px(W, ev.xa), ab = bedY(ev.xa) - 3 * s, f = Math.min(1, tt / ev.fall), ay = seaY + (ab - seaY) * f * f;
+        g.fillStyle = "#e6edf6"; g.beginPath(); g.moveTo(ax - 12 * s, seaY - 2 * s); g.lineTo(ax + 12 * s, seaY - 2 * s); g.lineTo(ax + 8 * s, seaY + 4 * s); g.lineTo(ax - 9 * s, seaY + 4 * s); g.closePath(); g.fill();
+        g.strokeStyle = "rgba(230,237,246,.6)"; g.lineWidth = s; g.setLineDash([2 * s, 2 * s]); g.beginPath(); g.moveTo(ax, seaY + 4 * s); g.lineTo(ax, ay); g.stroke(); g.setLineDash([]);
+        g.strokeStyle = "#ffb048"; g.lineWidth = 1.8 * s; g.beginPath(); g.moveTo(ax, ay - 6 * s); g.lineTo(ax, ay); g.moveTo(ax - 4 * s, ay - 3 * s); g.quadraticCurveTo(ax, ay + 3 * s, ax + 4 * s, ay - 3 * s); g.stroke();
+        var ua = tt - ev.fall;
+        if (ua > 0 && ua < 4) { g.strokeStyle = "rgba(255,176,72," + (0.7 * (1 - ua / 4)).toFixed(2) + ")"; g.beginPath(); g.arc(ax, ab, (4 + ua * 26) * s, Math.PI, 2 * Math.PI); g.stroke(); }
       } else if (ev.type === "swell") {
         g.strokeStyle = "rgba(170,215,240,.55)"; g.lineWidth = 1.5 * s; g.beginPath();
         for (var xs = shore; xs <= W; xs += 4 * s) g.lineTo(xs, seaY - 1 * s + Math.sin(xs / (30 * s) + tt * 0.63) * 4 * s);
@@ -492,6 +512,8 @@
       m = "S-P delay " + sp.toFixed(1) + " s, so distance about " + (sp * ev.vp * ev.vs / (ev.vp - ev.vs)).toFixed(0) + " km (vp 6.5, vs 3.7 km/s)";
     } else if (LAND[active] && ev && ev.type === active) {
       m = (ev.v ? "Moving at " + Math.abs(ev.v * 1000).toFixed(1) + " m/s" : "Stationary") + " at " + Math.round(ev.s * 1000) + " m from the interrogator" + (ev.period ? " · repeats every " + ev.period.toFixed(2) + " s" : "");
+    } else if (active === "anchor" && ev && ev.type === "anchor") {
+      m = "Impact apex at " + ev.xa.toFixed(1) + " km · simulated, about " + Math.round(ev.h * 1000) + " m from the cable";
     } else if (active === "swell") {
       m = "Swell period 10 s · strong in Strain, filtered out in Detection";
     } else {
@@ -517,7 +539,7 @@
       lastFrame = ts; frame++;
       step();
       if (frame % 8 === 0) setActive(active, true);
-      if (window.DASAudio) DASAudio.tick(events, t, scale);
+      if (window.DASAudio) { DASAudio.tick(events, t, scale); repeatSounding(); }
       if (!events.length && t - lastAuto > (scale === "min" ? 140 : 4)) autoNext();
       draw();
     }
@@ -542,15 +564,30 @@
     if (window.DASAudio) DASAudio.sync(events);
   }
   function trigger(type) {
+    // a ship barely moves at the seconds scale, so a short event replaces it unless its sound is on
+    if (type !== "ship" && type !== "car" && !document.querySelector('.snd.on[data-sound="ship"]')) events = events.filter(function (e) { return e.type !== "ship"; });
     var shipKind = null;
-    if (type === "ship") { shipKind = Math.random() < 0.6 ? "transit" : "crossing"; setScale("min"); events = events.filter(function (e) { return e.type !== "ship"; }); spawnShip(shipKind); }
+    if (type === "ship") { shipKind = Math.random() < 0.6 ? "transit" : "crossing"; setScale("min"); events = events.filter(function (e) { return e.type === "car"; }); spawnShip(shipKind);
+      if (window.DASAudio) document.querySelectorAll(".snd.on").forEach(function (b) { var k = b.getAttribute("data-sound"); if (k !== "ship" && k !== "car") { DASAudio.toggle(k, false); b.classList.remove("on"); b.setAttribute("aria-pressed", "false"); } }); }
     else if (type === "whale") { setScale("sec"); spawnWhale(); }
     else if (type === "quake") { setScale("sec"); spawnQuake(); }
+    else if (type === "anchor") { setScale("sec"); events = events.filter(function (e) { return e.type !== "anchor"; }); spawnAnchor(); }
     else if (type === "swell") { setScale("sec"); events = events.filter(function (e) { return e.type !== "swell"; }); spawnSwell(); }
     else if (LAND[type]) { if (type !== "car") setScale("sec"); events = events.filter(function (e) { return e.type !== type; }); spawnLand(type); }
     setActive(shipKind === "crossing" ? "crossing" : type);
     cycleIdx = (cycle.indexOf(type) + 1) % cycle.length;
     lastAuto = t;
+  }
+  /* while a sound is on, its event repeats so it can be heard; short events wait 1.5 s between repeats */
+  var ended = {};
+  function repeatSounding() {
+    document.querySelectorAll(".snd.on").forEach(function (b) {
+      var k = b.getAttribute("data-sound");
+      if (events.some(function (e) { return e.type === k; })) { ended[k] = null; return; }
+      if (k === "ship" && document.querySelector('.snd.on:not([data-sound="ship"]):not([data-sound="car"])')) return;
+      if (ended[k] == null) ended[k] = t;
+      if (t - ended[k] > (scale === "min" ? 20 : 1.5)) { ended[k] = null; trigger(k); }
+    });
   }
   function autoNext() { trigger(cycle[cycleIdx]); cycleIdx = (cycleIdx + 1) % cycle.length; }
 

@@ -104,3 +104,8 @@ The labs come from the affiliations on joint papers and patents. Names link to G
 - Events: subsea ship, whale call, earthquake, swell; onshore car, walking, running, longboard, fence climbing, cable handling, manhole, construction. Several can run at once.
 - Channels are non-uniform: 60 onshore (about 17 m) and 180 subsea (about 61 m), so the road strip is a quarter of the width.
 - Each event has a sound toggle. All sounds go through one mix bus (gain 1/sqrt(active voices)) and a compressor, so overlapping sounds merge without clipping. Audio starts only from a click and pauses when the panel is off screen.
+
+## DAS panel: anchor drop, sound balance, event selection (das.js v44, das-audio.js v44)
+- Anchor drop is illustrative only: random position, distance and wave speed each time. Do not put real or unpublished field values in the code or captions.
+- Per-sound level trims (TRIM in das-audio.js) set from measured RMS; mix of all sounds peaks about -6 dBFS with no clipping.
+- While a sound is on, its event repeats. A short event replaces a running ship unless the ship sound is on; starting a ship turns off sounds of short events.
