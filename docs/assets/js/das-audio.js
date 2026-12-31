@@ -6,7 +6,8 @@
   var AC = window.AudioContext || window.webkitAudioContext;
   var ctx = null, bus, comp, master, noiseBuf = null;
   /* level trims in dB, set from measured RMS so each sound sits at a similar level on its own */
-  var TRIM = { airgun: 16, dolphin: 7, trawl: 6, humpback: -3, ship: -3, cable: -9, swell: 11, fence: 9, longboard: 6, manhole: 4, walk: 3, whale: 2, anchor: 2, quake: 0, car: 0, run: 0, construction: -1 };
+  var TRIM = { airgun: 20, dolphin: 7, trawl: 6, humpback: -3, ship: -3, cable: -4, swell: 11, fence: 9, longboard: 6, manhole: 7, walk: 3, whale: 2, anchor: 2, quake: 0, car: 0, run: 0, construction: -1 };
+  var EXCITE = { quake: 1.0, anchor: 0.75, walk: 0.4, run: 0.4, ship: 0.3, whale: 0.15, airgun: 0.4, construction: 0.25 };
   var on = {}, voices = {}, seen = {}, paused = false;
 
   function setup() {
@@ -31,6 +32,13 @@
   function voice(type) {
     if (voices[type]) return voices[type];
     var g = ctx.createGain(), tr = ctx.createGain(); g.gain.value = 0; tr.gain.value = Math.pow(10, (TRIM[type] || 0) / 20); g.connect(tr); tr.connect(bus);
+    if (EXCITE[type]) {          // harmonics of the low part, so small speakers still carry it
+      var ws = ctx.createWaveShaper(), cur = new Float32Array(1024);
+      for (var j = 0; j < 1024; j++) { var xx = j / 511.5 - 1; cur[j] = Math.tanh(4 * xx); }
+      ws.curve = cur; var pre = ctx.createGain(); pre.gain.value = 3;
+      var hp = filt("highpass", 230, 0.7), hp2 = filt("highpass", 230, 0.7), eg = ctx.createGain(); eg.gain.value = EXCITE[type];
+      chain([g, filt("lowpass", 200), pre, ws, hp, hp2, eg, tr]);
+    }
     var v = { g: g, srcs: [], level: 0 };
     voices[type] = v; remix();
     return v;
@@ -65,7 +73,8 @@
       var amp = ctx.createGain(); amp.gain.value = 0.5;
       lfo = ctx.createOscillator(); lfo.frequency.value = 6.5; lg = ctx.createGain(); lg.gain.value = 0.3; chain([lfo, lg, amp.gain]);
       var lp = filt("lowpass", 420); chain([o, lp]); o2.connect(lp); chain([n, nf, ng, lp]); chain([lp, amp, v.g]);
-      v.srcs = [o, o2, n, lfo];
+      var hn = noise(), hf2 = filt("bandpass", 600, 1.2), hg2 = ctx.createGain(); hg2.gain.value = 0.35; chain([hn, hf2, hg2, amp]); o2.type = "triangle";
+      v.srcs = [o, o2, n, lfo, hn];
     } else if (type === "trawl") {
       n = noise(); var tf = filt("bandpass", 320, 0.9), tg = ctx.createGain(); tg.gain.value = 0.6;
       lfo = ctx.createOscillator(); lfo.frequency.value = 1.7; lg = ctx.createGain(); lg.gain.value = 0.3; chain([lfo, lg, tg.gain]);
@@ -84,7 +93,7 @@
     } else if (type === "cable") {
       n = noise(); var kf = filt("bandpass", 1400, 2), kg = ctx.createGain(); kg.gain.value = 0.2;
       lfo = ctx.createOscillator(); lfo.frequency.value = 0.9; lg = ctx.createGain(); lg.gain.value = 0.2; chain([lfo, lg, kg.gain]);
-      o = ctx.createOscillator(); o.frequency.value = 55; var og = ctx.createGain(); og.gain.value = 0.25; chain([lfo, og.gain]);
+      o = ctx.createOscillator(); o.type = "triangle"; o.frequency.value = 220; var og = ctx.createGain(); og.gain.value = 0.15; chain([lfo, og.gain]);
       chain([n, kf, kg, v.g]); chain([o, og, v.g]); v.srcs = [n, lfo, o];
     }
     v.srcs.forEach(function (s) { s.start(); });
@@ -108,7 +117,7 @@
       o.frequency.value = base * r; env(g, t0, 0.002, peak / (i + 1), 0.9 / (1 + i * 0.5)); chain([o, g, v.g]); o.start(t0); o.stop(t0 + 1.2);
     });
   }
-  function thud(type, peak) { tone(type, 120, 45, peak, 0.12); burst(type, 220, 0.8, "lowpass", peak * 0.6, 0.08); burst(type, 650, 1.2, "bandpass", peak * 0.5, 0.04); }
+  function thud(type, peak) { tone(type, 120, 45, peak, 0.12); burst(type, 220, 0.8, "lowpass", peak * 0.6, 0.08); burst(type, 650, 1.2, "bandpass", peak * 1.4, 0.05); burst(type, 320, 1, "bandpass", peak * 1.2, 0.07); }
 
   function cue(ev, kind) {
     var A = Math.min(1.5, ev.cueA || 0.6);
@@ -161,7 +170,7 @@
         if (type === "whale") {
           for (var c = 0; c < ev.calls; c++) {
             var at = 0.4 + c * ev.every + ev.d / ev.c;
-            if (tt >= at && !s["c" + c]) { s["c" + c] = 1; tone("whale", 190, 140, 0.6, Math.max(0.8, ev.len * 0.8)); }
+            if (tt >= at && !s["c" + c]) { s["c" + c] = 1; tone("whale", 280, 205, 0.6, Math.max(0.8, ev.len * 0.8)); }
           }
         } else if (type === "humpback") {
           var rh = ev.d;
@@ -171,16 +180,16 @@
             if (tt >= tr.at + ev.d / ev.c && !s["t" + k]) { s["t" + k] = 1; var gap = Math.max(0.008, tr.gap * 3); for (var c2 = 0; c2 < tr.n; c2++) burst("dolphin", 4500, 1.5, "bandpass", 0.5, 0.004, c2 * gap); if (Math.random() < 0.5) tone("dolphin", 5000, 9000, 0.06, 0.5); }
           });
         } else if (type === "airgun") {
-          for (var sh = 0; sh < ev.shots; sh++) { var at2 = 0.4 + sh * ev.every; if (tt >= at2 && !s["g" + sh]) { s["g" + sh] = 1; burst("airgun", 160, 0.7, "lowpass", 0.8, 0.6); burst("airgun", 400, 0.8, "bandpass", 0.25, 0.25); [0.35, 0.7, 1.05].forEach(function (dl, m) { burst("airgun", 200, 0.7, "lowpass", 0.4 / (m + 1), 0.4, dl); }); } }
+          for (var sh = 0; sh < ev.shots; sh++) { var at2 = 0.4 + sh * ev.every; if (tt >= at2 && !s["g" + sh]) { s["g" + sh] = 1; burst("airgun", 160, 0.7, "lowpass", 0.8, 0.6); burst("airgun", 400, 0.8, "bandpass", 0.7, 0.35); burst("airgun", 900, 1, "bandpass", 0.3, 0.15); [0.35, 0.7, 1.05].forEach(function (dl, m) { burst("airgun", 200, 0.7, "lowpass", 0.4 / (m + 1), 0.4, dl); }); } }
         } else if (type === "anchor") {
           if (tt < ev.fall && Math.random() < 0.6) burst("anchor", 2200 + Math.random() * 1800, 5, "bandpass", 0.3, 0.05);
           var ti = ev.fall + ev.h / ev.c;
-          if (tt >= ti && !s.i) { s.i = 1; burst("anchor", 180, 0.8, "lowpass", 1.0, 1.2); tone("anchor", 90, 40, 0.7, 1.1); clang("anchor", 140, 0.15); }
+          if (tt >= ti && !s.i) { s.i = 1; burst("anchor", 180, 0.8, "lowpass", 1.0, 1.2); tone("anchor", 90, 40, 0.7, 1.1); clang("anchor", 140, 0.35); burst("anchor", 420, 1, "bandpass", 0.8, 0.6); }
           if (tt >= ti + 1.3 && !s.j) { s.j = 1; burst("anchor", 260, 0.8, "lowpass", 0.4, 0.8); }
         } else if (type === "quake") {
           var rmin = Math.sqrt((ev.xe - 12) * (ev.xe - 12) + ev.yo * ev.yo), tS = 0.6 + rmin / ev.vs - rmin / ev.vp;
-          if (tt >= 0.6 && !s.p) { s.p = 1; burst("quake", 140, 0.7, "lowpass", 0.6, 1.6); tone("quake", 70, 45, 0.4, 1.5); }
-          if (tt >= tS && !s.s) { s.s = 1; burst("quake", 110, 0.7, "lowpass", 1.0, 4); tone("quake", 50, 32, 0.7, 4); }
+          if (tt >= 0.6 && !s.p) { s.p = 1; burst("quake", 140, 0.7, "lowpass", 0.6, 1.6); tone("quake", 70, 45, 0.4, 1.5); burst("quake", 420, 0.9, "bandpass", 0.5, 1.4); }
+          if (tt >= tS && !s.s) { s.s = 1; burst("quake", 110, 0.7, "lowpass", 1.0, 4); tone("quake", 50, 32, 0.7, 4); burst("quake", 300, 0.8, "bandpass", 0.9, 3.5); for (var cr = 0; cr < 10; cr++) burst("quake", 900 + Math.random() * 900, 3, "bandpass", 0.35, 0.05, Math.random() * 2.5); }
         }
       });
       for (var k in voices) if (!live[k]) kill(k);

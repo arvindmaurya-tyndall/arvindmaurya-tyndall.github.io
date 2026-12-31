@@ -113,3 +113,6 @@ The labs come from the affiliations on joint papers and patents. Names link to G
 ## DAS panel: dolphin, humpback, airgun, trawling; swell surf (das.js v45, das-audio.js v45)
 - New subsea signatures: dolphin clicks, humpback song, seismic airgun survey, bottom trawling. All parameters random and illustrative.
 - Swell now adds surf noise near the shore once per period, so it shows in Detection; the swell itself stays below the detection band.
+
+## DAS sound: small-speaker fix (das-audio.js v46)
+- Low sounds (quake, anchor, footsteps, ship, airgun, construction) get a harmonic path (EXCITE in das-audio.js) so laptop speakers carry them. Whale call pitched up a little.
