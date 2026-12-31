@@ -6,7 +6,7 @@
   var AC = window.AudioContext || window.webkitAudioContext;
   var ctx = null, bus, comp, master, noiseBuf = null;
   /* level trims in dB, set from measured RMS so each sound sits at a similar level on its own */
-  var TRIM = { ship: -3, cable: -9, swell: 11, fence: 9, longboard: 6, manhole: 4, walk: 3, whale: 2, anchor: 2, quake: 0, car: 0, run: 0, construction: -1 };
+  var TRIM = { airgun: 16, dolphin: 7, trawl: 6, humpback: -3, ship: -3, cable: -9, swell: 11, fence: 9, longboard: 6, manhole: 4, walk: 3, whale: 2, anchor: 2, quake: 0, car: 0, run: 0, construction: -1 };
   var on = {}, voices = {}, seen = {}, paused = false;
 
   function setup() {
@@ -66,6 +66,10 @@
       lfo = ctx.createOscillator(); lfo.frequency.value = 6.5; lg = ctx.createGain(); lg.gain.value = 0.3; chain([lfo, lg, amp.gain]);
       var lp = filt("lowpass", 420); chain([o, lp]); o2.connect(lp); chain([n, nf, ng, lp]); chain([lp, amp, v.g]);
       v.srcs = [o, o2, n, lfo];
+    } else if (type === "trawl") {
+      n = noise(); var tf = filt("bandpass", 320, 0.9), tg = ctx.createGain(); tg.gain.value = 0.6;
+      lfo = ctx.createOscillator(); lfo.frequency.value = 1.7; lg = ctx.createGain(); lg.gain.value = 0.3; chain([lfo, lg, tg.gain]);
+      chain([n, tf, tg, v.g]); v.srcs = [n, lfo];
     } else if (type === "car" || type === "longboard") {
       n = noise(); var bp = filt("bandpass", type === "car" ? 700 : 380, type === "car" ? 0.6 : 1.4), ga = ctx.createGain(); ga.gain.value = type === "car" ? 0.9 : 0.7;
       chain([n, bp, ga, v.g]); v.srcs = [n];
@@ -145,7 +149,7 @@
         if (type === "ship") {
           bed("ship"); var near = 1 / (1 + Math.abs(ev.y) * 1.5);
           setLevel("ship", 0.5 * near * Math.min(1, tt / 40 + 0.2));
-        } else if (type === "car" || type === "longboard" || type === "construction" || type === "swell" || type === "cable") {
+        } else if (type === "car" || type === "longboard" || type === "construction" || type === "swell" || type === "cable" || type === "trawl") {
           bed(type);
           var lv = type === "swell" ? 0.6 * Math.min(1, tt / 6, (ev.life - tt) / 6) : type === "cable" ? (tt < 7.5 ? 0.6 : 0) : 0.55;
           setLevel(type, Math.max(0, lv));
@@ -159,6 +163,15 @@
             var at = 0.4 + c * ev.every + ev.d / ev.c;
             if (tt >= at && !s["c" + c]) { s["c" + c] = 1; tone("whale", 190, 140, 0.6, Math.max(0.8, ev.len * 0.8)); }
           }
+        } else if (type === "humpback") {
+          var rh = ev.d;
+          ev.units.forEach(function (un, k) { if (tt >= un.at + rh / ev.c && !s["u" + k]) { s["u" + k] = 1; var f0 = 90 + un.f * 40, f1 = un.up ? f0 * 1.6 : f0 * 0.6; tone("humpback", f0, f1, 0.45, un.len * 1.3, "triangle"); tone("humpback", f0 * 2, f1 * 2, 0.12, un.len * 1.3); } });
+        } else if (type === "dolphin") {
+          ev.trains.forEach(function (tr, k) {
+            if (tt >= tr.at + ev.d / ev.c && !s["t" + k]) { s["t" + k] = 1; var gap = Math.max(0.008, tr.gap * 3); for (var c2 = 0; c2 < tr.n; c2++) burst("dolphin", 4500, 1.5, "bandpass", 0.5, 0.004, c2 * gap); if (Math.random() < 0.5) tone("dolphin", 5000, 9000, 0.06, 0.5); }
+          });
+        } else if (type === "airgun") {
+          for (var sh = 0; sh < ev.shots; sh++) { var at2 = 0.4 + sh * ev.every; if (tt >= at2 && !s["g" + sh]) { s["g" + sh] = 1; burst("airgun", 160, 0.7, "lowpass", 0.8, 0.6); burst("airgun", 400, 0.8, "bandpass", 0.25, 0.25); [0.35, 0.7, 1.05].forEach(function (dl, m) { burst("airgun", 200, 0.7, "lowpass", 0.4 / (m + 1), 0.4, dl); }); } }
         } else if (type === "anchor") {
           if (tt < ev.fall && Math.random() < 0.6) burst("anchor", 2200 + Math.random() * 1800, 5, "bandpass", 0.3, 0.05);
           var ti = ev.fall + ev.h / ev.c;

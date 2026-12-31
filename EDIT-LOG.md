@@ -109,3 +109,7 @@ The labs come from the affiliations on joint papers and patents. Names link to G
 - Anchor drop is illustrative only: random position, distance and wave speed each time. Do not put real or unpublished field values in the code or captions.
 - Per-sound level trims (TRIM in das-audio.js) set from measured RMS; mix of all sounds peaks about -6 dBFS with no clipping.
 - While a sound is on, its event repeats. A short event replaces a running ship unless the ship sound is on; starting a ship turns off sounds of short events.
+
+## DAS panel: dolphin, humpback, airgun, trawling; swell surf (das.js v45, das-audio.js v45)
+- New subsea signatures: dolphin clicks, humpback song, seismic airgun survey, bottom trawling. All parameters random and illustrative.
+- Swell now adds surf noise near the shore once per period, so it shows in Detection; the swell itself stays below the detection band.
