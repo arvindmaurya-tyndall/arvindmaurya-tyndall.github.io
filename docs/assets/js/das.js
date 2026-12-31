@@ -33,7 +33,7 @@
     airgun: "Seismic airgun survey. A survey vessel tens of km away fires an airgun every few seconds. Each shot crosses the cable as a nearly flat line, followed by weaker repeats bouncing between seabed and sea surface.",
     trawl: "Bottom trawling over the cable route. Trawl doors dragging on the seabed give a strong, rough band that creeps along slowly with the vessel. Trawling, like anchoring, is a main threat to subsea cables.",
     anchor: "Anchor drop near the cable. Anchoring and dragging are a leading cause of subsea cable damage. The impact on the seabed reaches the fibre as a hyperbola, first at the closest point and then on either side, so its apex shows where it happened. Picked up in real time, this lets an operator warn a vessel before an anchor drags across the cable.",
-    swell: "Ocean swell. Long waves of about 10 s period press on the seabed as they pass, so the subsea cable shows slow stripes moving towards the shore. The swell itself sits below the detection band, but each wave breaking in shallow water makes noise near the shore, so Detection shows a pulse there once per swell period.",
+    swell: "Ocean swell. Long waves of about 10 s period press on the seabed as they pass, so the subsea cable shows slow stripes moving towards the shore. The swell itself sits below the detection band, but each crest makes noise: strongest where waves break near the shore, and further out as the cable rocks under each crest, fading as the water deepens. Detection shows these as slanted pulses once per swell period.",
     car: "Car on the road over the onshore cable. Tyre and engine vibration leave a straight slanted line; at 10 to 20 m/s it crosses the onshore section in about a minute.",
     walk: "Person walking along the cable. Each footstep is a small impact, and its ground wave spreads either side at a few hundred m/s, so steps show as small V shapes about 0.55 s apart that drift with the walker.",
     run: "Person running. Steps are harder and closer together, about 0.33 s apart, and the line of steps moves faster than walking.",
@@ -218,7 +218,10 @@
           if (x > ON) { var sw = 0.16 * Math.min(1, tt / 6) * Math.min(1, (ev.life - tt) / 6) * Math.exp(-(x - ON) / 7); v += sw * Math.sin(2 * Math.PI * (tt / ev.period + (x - ON) / ev.lam)); e += 0.002 * sw;
             // surf: each swell breaking in shallow water makes broadband noise near the shore, once per period
             var ph = Math.sin(2 * Math.PI * (tt / ev.period + (x - ON) / ev.lam)), surf = 0.045 * Math.pow(Math.max(0, ph), 6) * Math.exp(-(x - ON) / 0.7) * Math.min(1, tt / 4) * Math.min(1, (ev.life - tt) / 4) * Math.min(1.3, coup[i]);
-            e += surf * expo(); v += gauss() * Math.sqrt(surf); }
+            e += surf * expo(); v += gauss() * Math.sqrt(surf);
+            // further out, pressure under each crest rocks loosely coupled cable, weaker as the water deepens
+            var rock = 0.012 * Math.pow(Math.max(0, ph), 4) * Math.exp(-(x - ON) / 4.5) * Math.min(1, tt / 4) * Math.min(1, (ev.life - tt) / 4) * Math.min(1.3, coup[i]);
+            e += rock * expo(); v += gauss() * Math.sqrt(rock); }
         } else if (ev.type === "quake") {
           var rq = Math.sqrt((ev.xe - x) * (ev.xe - x) + ev.yo * ev.yo), rmin = Math.sqrt((ev.xe - L) * (ev.xe - L) + ev.yo * ev.yo);
           var sp = tt - 0.6 - (rq - rmin) / ev.vp, ss = tt - 0.6 - (rq / ev.vs - rmin / ev.vp), g = Math.min(1.3, coup[i]);
