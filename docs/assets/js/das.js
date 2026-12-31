@@ -2,19 +2,20 @@
    Synthetic data from a simple physical model (source levels, spreading, coupling, noise). Not measured data. */
 (function () {
   "use strict";
-  var N = 240;              // channels, 50 m apart
+  var N = 240;              // channels: 60 onshore (about 17 m) and 180 subsea (about 61 m)
+  var NON = 60;             // onshore channels
   var R = 240;              // waterfall rows kept
   var L = 12;               // cable length, km
   var ON = 1.0;             // onshore section, km
   var X0 = 0.1;             // fraction of width used by the time axis
   var SCALES = {
-    min: { dt: 2.5, txt: "10 min window · 2.5 s rows · 50 m channels" },
-    sec: { dt: 0.06, txt: "14 s window · 60 ms rows · 50 m channels" }
+    min: { dt: 2.5, txt: "10 min window · 2.5 s rows · 17 m onshore, 61 m subsea channels" },
+    sec: { dt: 0.06, txt: "14 s window · 60 ms rows · 17 m onshore, 61 m subsea channels" }
   };
   var scale = "min", view = "strain", reduceMotion = false, warming = false;
   var t = 0, rowCount = 0, visible = true, lastAuto = -1e9, frame = 0;
   var head = 0, pixelScale = 1;
-  var cycle = ["ship", "whale", "ship", "quake"], cycleIdx = 0, active = "idle";
+  var cycle = ["ship", "whale", "walk", "quake", "car", "fence", "ship", "manhole", "run", "construction", "longboard", "swell", "cable"], cycleIdx = 0, active = "idle";
   var events = [], vehicles = [], picks = [];
   var coup = new Float32Array(N), bad = new Uint8Array(N);
   var mu = new Float32Array(N), sd = new Float32Array(N), eSm = new Float32Array(N);
@@ -27,13 +28,24 @@
     crossing: "Ship crossing the cable. Noise is strongest where the ship passes overhead and fades with distance either side, so the energy narrows to a waist. The waist marks where and when it crossed.",
     whale: "Fin whale calls. Each call reaches the nearest part of the cable first, so arrivals form hyperbolas. The apex sits above the animal and the curvature follows the speed of sound in water, about 1.5 km/s.",
     quake: "Regional earthquake. The P wave arrives first, then a stronger S wave and a long coda. Both fronts are tilted because the source lies beyond the far end of the cable. The S-P delay gives the distance.",
-    idle: "Each column is a 50 m section of fibre and each row a time step. The busy strip on the left is road traffic over the onshore section. Vertical stripes come from uneven coupling between cable and seabed."
+    swell: "Ocean swell. Long waves of about 10 s period press on the seabed as they pass, so the subsea cable shows slow stripes moving towards the shore. They sit below the detection band, so the Detection view hardly shows them.",
+    car: "Car on the road over the onshore cable. Tyre and engine vibration leave a straight slanted line; at 10 to 20 m/s it crosses the onshore section in about a minute.",
+    walk: "Person walking along the cable. Each footstep is a small impact, and its ground wave spreads either side at a few hundred m/s, so steps show as small V shapes about 0.55 s apart that drift with the walker.",
+    run: "Person running. Steps are harder and closer together, about 0.33 s apart, and the line of steps moves faster than walking.",
+    longboard: "Longboard. The wheels roll continuously and click over pavement joints, giving a steady moving band with a fine comb of clicks.",
+    fence: "Someone climbing a fence above the cable. The fence shakes in irregular bursts and couples into a short stretch of fibre that does not move.",
+    cable: "Cable handling. Lifting or pulling the fibre gives a very strong, slow signal on a few channels and saturates them, with taps where it is touched.",
+    manhole: "Manhole opened and closed. The lid strikes the frame, scrapes as it slides, then strikes again; each impact sends a ground wave both ways.",
+    construction: "Construction work. A hammer or breaker strikes at a steady rate and a machine hums, so a fixed spot shows a ladder of V-shaped impacts on top of continuous energy.",
+    idle: "Each column is a section of fibre and each row a time step. The onshore road (0 to 1 km, drawn wider) has finer channels. Vertical stripes come from uneven coupling between cable and seabed."
   };
+  var LAND = { car: 1, walk: 1, run: 1, longboard: 1, fence: 1, cable: 1, manhole: 1, construction: 1 };
 
   function rnd() { return Math.random() * 2 - 1; }
   function gauss() { return (Math.random() + Math.random() + Math.random() + Math.random() - 2) * 1.73; }
   function expo() { return -Math.log(1 - Math.random()); }
-  function xKm(i) { return (i + 0.5) * L / N; }
+  function xKm(i) { return i < NON ? (i + 0.5) * ON / NON : ON + (i - NON + 0.5) * (L - ON) / (N - NON); }
+  function chanOf(km) { return km <= ON ? km / ON * NON : NON + (km - ON) / (L - ON) * (N - NON); } // fractional channel
   function dt() { return SCALES[scale].dt; }
 
   /* colour maps */
@@ -80,6 +92,32 @@
   function spawnQuake() {
     events.push({ type: "quake", t0: t, xe: L + 55, yo: 45, vp: 6.5, vs: 3.7, life: 30 });
   }
+  function spawnLand(type) {
+    var dir = Math.random() < 0.5 ? 1 : -1, x = 0.15 + Math.random() * 0.7;
+    var ev = { type: type, t0: t, s: x, v: 0, hits: [], next: 0.3, life: 14 };
+    if (type === "car") { ev.v = dir * (10 + Math.random() * 8) / 1000; ev.s = dir > 0 ? 0.02 : ON - 0.02; ev.life = 120; ev.A = 0.05; }
+    else if (type === "walk") { ev.v = dir * 1.4 / 1000; ev.period = 0.55; ev.A = 0.55; ev.life = 16; }
+    else if (type === "run") { ev.v = dir * 3.4 / 1000; ev.period = 0.33; ev.A = 0.9; ev.life = 14; }
+    else if (type === "longboard") { ev.v = dir * 5.5 / 1000; ev.period = 0.28; ev.A = 0.25; ev.life = 14; ev.roll = 0.012; }
+    else if (type === "fence") { ev.life = 10; }
+    else if (type === "cable") { ev.life = 9; }
+    else if (type === "manhole") { ev.life = 8; ev.plan = [[0.5, 1.4], [5.2, 1.1]]; }
+    else if (type === "construction") { ev.period = 0.7; ev.A = 1.0; ev.life = 16; }
+    events.push(ev);
+    return ev;
+  }
+  function spawnSwell() { events.push({ type: "swell", t0: t, period: 10, lam: 0.12, life: 40 }); }
+  /* ground impacts: each hit spreads both ways at about 250 m/s and fades within a few tens of metres */
+  var VG = 0.25, GW = 0.035;
+  function addHit(ev, A, at) { ev.hits.push({ t: at, A: A, x: ev.s }); }
+  function impactAt(ev, x, now, h) {
+    var v = 0;
+    for (var k = 0; k < ev.hits.length; k++) {
+      var hk = ev.hits[k], d = Math.abs(x - hk.x), arr = hk.t + d / VG, a = now - arr;
+      if (a > -h && a < 0.25) { var env = Math.exp(-Math.max(0, a) / 0.06); v += hk.A * Math.exp(-d / GW) * env * Math.sin(2 * Math.PI * 9 * Math.max(0, a) + 0.6); }
+    }
+    return v;
+  }
   function spawnVehicle() {
     var dir = Math.random() < 0.5 ? 1 : -1;
     vehicles.push({ x: dir > 0 ? 0 : ON, v: dir * (11 + Math.random() * 14) / 1000, a: 0.012 + Math.random() * 0.03 });
@@ -115,6 +153,18 @@
               v += w * Math.sin(2 * Math.PI * 2.6 * s); e += 0.5 * w * w;
             }
           }
+        } else if (LAND[ev.type]) {
+          if (x > ON + 0.02) continue;
+          var dl = x - ev.s, near = Math.exp(-dl * dl / 0.0004) * coup[i];
+          if (ev.type === "car") { var ec = 0.05 * Math.exp(-dl * dl / 0.0009) * coup[i]; e += ec * (0.5 + Math.random()); v += gauss() * Math.sqrt(ec) * 1.3; }
+          else if (ev.type === "longboard") { var er = ev.roll * near; e += er * (0.5 + Math.random()); v += gauss() * Math.sqrt(er); }
+          else if (ev.type === "fence") { if (tt < 8 && ev.burst) { var ef = 0.08 * Math.exp(-dl * dl / 0.0006) * coup[i]; e += ef * expo(); v += gauss() * Math.sqrt(ef) * 1.6; } }
+          else if (ev.type === "cable" && tt < 7.5) { var ek = Math.exp(-dl * dl / 0.00025); v += 1.1 * ek * Math.sin(2 * Math.PI * 0.9 * tt) + 0.2 * ek * gauss(); e += 0.4 * ek; }
+          else if (ev.type === "manhole" && tt > 1.2 && tt < 4.6) { var em2 = 0.03 * Math.exp(-dl * dl / 0.0003); e += em2 * expo(); v += gauss() * Math.sqrt(em2); }
+          else if (ev.type === "construction") { var eh = 0.012 * Math.exp(-dl * dl / 0.002); e += eh * (0.6 + 0.8 * Math.random()); v += gauss() * Math.sqrt(eh); }
+          var im = impactAt(ev, x, now, h) * Math.min(1.3, coup[i]); v += im; e += 0.6 * im * im;
+        } else if (ev.type === "swell") {
+          if (x > ON) { var sw = 0.16 * Math.min(1, tt / 6) * Math.min(1, (ev.life - tt) / 6) * Math.exp(-(x - ON) / 7); v += sw * Math.sin(2 * Math.PI * (tt / ev.period + (x - ON) / ev.lam)); e += 0.002 * sw; }
         } else if (ev.type === "quake") {
           var rq = Math.sqrt((ev.xe - x) * (ev.xe - x) + ev.yo * ev.yo), rmin = Math.sqrt((ev.xe - L) * (ev.xe - L) + ev.yo * ev.yo);
           var sp = tt - 0.6 - (rq - rmin) / ev.vp, ss = tt - 0.6 - (rq / ev.vs - rmin / ev.vp), g = Math.min(1.3, coup[i]);
@@ -148,12 +198,25 @@
       if (ev.kind === "transit") { ev.vpar += gauss() * 0.012 * ev.base; ev.vpar = Math.max(Math.min(ev.vpar, ev.base * 1.15), ev.base * 0.85) || ev.vpar; ev.y += gauss() * 0.0016; }
       ev.s += ev.vpar * h; ev.y += ev.vperp * h;
     });
+    events.forEach(function (ev) {
+      if (!LAND[ev.type]) return;
+      var tt = t - ev.t0;
+      ev.s += ev.v * h;
+      ev.hits = ev.hits.filter(function (hk) { return t - hk.t < 1; });
+      if (ev.period && tt >= ev.next) {                       // steps, clicks or hammer blows
+        var A = ev.A * (0.8 + 0.4 * Math.random());
+        addHit(ev, A, t); ev.next = tt + ev.period * (0.92 + 0.16 * Math.random()); ev.cue = "hit"; ev.cueA = A;
+      } else if (ev.plan && ev.plan.length && tt >= ev.plan[0][0]) { var pl = ev.plan.shift(); addHit(ev, pl[1], t); ev.cue = "clang"; ev.cueA = pl[1]; }
+      else if (ev.type === "fence") { ev.burst = Math.random() < (ev.burst ? 0.8 : 0.25); if (ev.burst && Math.random() < 0.35) { addHit(ev, 0.35, t); ev.cue = "rattle"; } }
+      else if (ev.type === "cable" && Math.random() < 0.08) { addHit(ev, 0.5, t); ev.cue = "tap"; }
+    });
     if (Math.random() < h / 22) spawnVehicle();
     vehicles.forEach(function (c) { c.x += c.v * h; });
     vehicles = vehicles.filter(function (c) { return c.x >= -0.05 && c.x <= ON + 0.05; });
     events = events.filter(function (ev) {
       var age = t - ev.t0;
       if (ev.type === "ship") return age < ev.life && ev.s > -0.5 && ev.s < L + 0.5;
+      if (ev.type === "car") return age < ev.life && ev.s > -0.02 && ev.s < ON + 0.02;
       return age < ev.life;
     });
   }
@@ -162,7 +225,7 @@
   function track() {
     var ship = currentShip();
     if (!ship || scale !== "min") return;
-    var best = -1, bi = -1, i0 = Math.ceil(ON / L * N) + 4;
+    var best = -1, bi = -1, i0 = NON + 4;
     for (var i = i0 + 2; i < N - 2; i++) {
       var zs = (zRow[i - 2] + zRow[i - 1] + zRow[i] + zRow[i + 1] + zRow[i + 2]) / 5;
       if (zs > best) { best = zs; bi = i; }
@@ -217,7 +280,7 @@
     pixelScale = c.width / (r.width || c.width);
   }
   function resize() { size(scene); size(wf); draw(); }
-  function px(W, km) { var k = pixelScale, x0 = Math.max(W * X0, 54 * k), x1 = W - 6 * k; return x0 + (x1 - x0) * km / L; }
+  function px(W, km) { var k = pixelScale, x0 = Math.max(W * X0, 54 * k), x1 = W - 6 * k; return x0 + (x1 - x0) * chanOf(km) / N; }
 
   function drawScene() {
     var W = scene.width, H = scene.height, g = sctx, s = pixelScale;
@@ -270,6 +333,12 @@
         for (var n = 1; n <= 3; n++) { var rr = ((performance.now() / 40 + n * 14) % 42) * k; g.beginPath(); g.arc(sx, sy + 6 * k, rr, 0.15 * Math.PI, 0.85 * Math.PI); g.stroke(); }
         g.globalAlpha = 1;
         drawPlan(ev, W, H, s);
+      } else if (LAND[ev.type]) {
+        drawLand(g, ev, px(W, Math.max(0, Math.min(ON, ev.s))), landY - 2 * s, s, tt);
+      } else if (ev.type === "swell") {
+        g.strokeStyle = "rgba(170,215,240,.55)"; g.lineWidth = 1.5 * s; g.beginPath();
+        for (var xs = shore; xs <= W; xs += 4 * s) g.lineTo(xs, seaY - 1 * s + Math.sin(xs / (30 * s) + tt * 0.63) * 4 * s);
+        g.stroke();
       } else if (ev.type === "whale") {
         var wx = px(W, ev.xw), wy = seaY + (bedY(ev.xw) - seaY) * 0.45;
         g.fillStyle = "#9fb6c9"; g.beginPath(); g.ellipse(wx, wy, 18 * s, 5.5 * s, 0, 0, 7); g.fill();
@@ -361,6 +430,47 @@
     g.textAlign = "left";
   }
 
+  /* small figures on the road */
+  function person(g, x, y, s, lean, ph) {
+    var a = Math.sin(ph) * 3 * s;
+    g.strokeStyle = "#e6edf6"; g.lineWidth = 1.5 * s; g.beginPath();
+    g.moveTo(x - a, y); g.lineTo(x + lean, y - 7 * s); g.lineTo(x + a, y);
+    g.moveTo(x + lean, y - 7 * s); g.lineTo(x + lean * 1.4, y - 14 * s);
+    g.moveTo(x + lean * 1.2, y - 11 * s); g.lineTo(x + lean * 1.2 - a, y - 7 * s);
+    g.stroke(); g.fillStyle = "#e6edf6"; g.beginPath(); g.arc(x + lean * 1.5, y - 16.5 * s, 2.3 * s, 0, 7); g.fill();
+  }
+  function drawLand(g, ev, x, y, s, tt) {
+    var dir = ev.v < 0 ? -1 : 1;
+    if (ev.type === "car") {
+      g.fillStyle = "#ffb048"; g.fillRect(x - 9 * s, y - 7 * s, 18 * s, 5 * s); g.fillRect(x - 5 * s, y - 11 * s, 10 * s, 4 * s);
+      g.fillStyle = "#0d0a12"; g.beginPath(); g.arc(x - 5 * s, y - 2 * s, 2 * s, 0, 7); g.arc(x + 5 * s, y - 2 * s, 2 * s, 0, 7); g.fill();
+    } else if (ev.type === "walk" || ev.type === "run") {
+      person(g, x, y, s, dir * (ev.type === "run" ? 3 : 1) * s, tt * (ev.type === "run" ? 19 : 11));
+    } else if (ev.type === "longboard") {
+      person(g, x, y - 3 * s, s, dir * s, 0);
+      g.fillStyle = "#ffb048"; g.fillRect(x - 7 * s, y - 3 * s, 14 * s, 1.6 * s);
+    } else if (ev.type === "fence") {
+      g.strokeStyle = "#9fb6c9"; g.lineWidth = s; g.beginPath();
+      for (var f = -12; f <= 12; f += 4) { g.moveTo(x + f * s, y); g.lineTo(x + f * s, y - 16 * s); }
+      g.moveTo(x - 12 * s, y - 14 * s); g.lineTo(x + 12 * s, y - 14 * s); g.moveTo(x - 12 * s, y - 7 * s); g.lineTo(x + 12 * s, y - 7 * s); g.stroke();
+      if (tt < 8) person(g, x + 2 * s, y - Math.min(9, tt * 2) * s, s, 0, tt * 6);
+    } else if (ev.type === "cable") {
+      person(g, x - 4 * s, y, s, 3 * s, 0);
+      g.strokeStyle = "#4fd1e0"; g.lineWidth = 2 * s; g.beginPath(); g.moveTo(x - 14 * s, y + 6 * s);
+      g.quadraticCurveTo(x, y - 6 * s - Math.sin(tt * 5.6) * 3 * s, x + 14 * s, y + 6 * s); g.stroke();
+    } else if (ev.type === "manhole") {
+      g.fillStyle = "#566b78"; g.beginPath(); g.ellipse(x, y, 8 * s, 2.2 * s, 0, 0, 7); g.fill();
+      var open = tt > 0.5 && tt < 5.2 ? Math.min(1, (tt - 0.5)) : 0;
+      g.fillStyle = "#9fb6c9"; g.beginPath(); g.ellipse(x + open * 13 * s, y - 1 * s, 8 * s, 2.2 * s, 0, 0, 7); g.fill();
+      person(g, x - 13 * s, y, s, 2 * s, 0);
+    } else if (ev.type === "construction") {
+      g.fillStyle = "#ffb048"; g.fillRect(x - 12 * s, y - 10 * s, 16 * s, 8 * s); g.fillRect(x - 10 * s, y - 15 * s, 7 * s, 5 * s);
+      var ar = Math.sin(tt / ev.period * 2 * Math.PI) * 2 * s;
+      g.strokeStyle = "#ffb048"; g.lineWidth = 2 * s; g.beginPath(); g.moveTo(x + 2 * s, y - 9 * s); g.lineTo(x + 10 * s, y - 15 * s); g.lineTo(x + 13 * s, y - 2 * s + ar); g.stroke();
+      g.fillStyle = "#0d0a12"; g.fillRect(x - 12 * s, y - 3 * s, 16 * s, 2.5 * s);
+    }
+  }
+
   function readout() {
     if (!readEl) return;
     var m = "", ev = events[events.length - 1];
@@ -380,10 +490,14 @@
     } else if (active === "quake" && ev && ev.type === "quake") {
       var rmin = Math.sqrt((ev.xe - L) * (ev.xe - L) + ev.yo * ev.yo), sp = rmin * (1 / ev.vs - 1 / ev.vp);
       m = "S-P delay " + sp.toFixed(1) + " s, so distance about " + (sp * ev.vp * ev.vs / (ev.vp - ev.vs)).toFixed(0) + " km (vp 6.5, vs 3.7 km/s)";
+    } else if (LAND[active] && ev && ev.type === active) {
+      m = (ev.v ? "Moving at " + Math.abs(ev.v * 1000).toFixed(1) + " m/s" : "Stationary") + " at " + Math.round(ev.s * 1000) + " m from the interrogator" + (ev.period ? " · repeats every " + ev.period.toFixed(2) + " s" : "");
+    } else if (active === "swell") {
+      m = "Swell period 10 s · strong in Strain, filtered out in Detection";
     } else {
       m = "Onshore traffic 0 to 1 km · subsea section 1 to 12 km";
     }
-    var text = (view === "detect" ? SCALES[scale].txt.replace("50 m channels", "averaged") : SCALES[scale].txt) + "\n" + m;
+    var text = (view === "detect" ? SCALES[scale].txt.replace("17 m onshore, 61 m subsea channels", "averaged") : SCALES[scale].txt) + "\n" + m;
     if (readEl.textContent !== text) readEl.textContent = text;
   }
 
@@ -402,6 +516,8 @@
     if (ts - lastFrame > 28) {
       lastFrame = ts; frame++;
       step();
+      if (frame % 8 === 0) setActive(active, true);
+      if (window.DASAudio) DASAudio.tick(events, t, scale);
       if (!events.length && t - lastAuto > (scale === "min" ? 140 : 4)) autoNext();
       draw();
     }
@@ -411,23 +527,27 @@
   function setScale(sc) {
     if (sc === scale) return;
     scale = sc; rowMark[head] = 1;
-    if (sc === "min") events = events.filter(function (e) { return e.type === "ship"; });
+    if (sc === "min") events = events.filter(function (e) { return e.type === "ship" || e.type === "car"; });
   }
-  function setActive(type) {
+  function setActive(type, quiet) {
     active = type;
     var key = type === "crossing" ? "ship" : type;
     document.querySelectorAll("[data-event]").forEach(function (b) {
-      var on = b.getAttribute("data-event") === key;
+      var et = b.getAttribute("data-event");
+      var on = et === key || events.some(function (e) { return e.type === et; });
       b.classList.toggle("on", on);
       b.setAttribute("aria-pressed", String(on));
     });
-    if (capEl) capEl.textContent = captions[type] || captions.idle;
+    if (!quiet && capEl) capEl.textContent = captions[type] || captions.idle;
+    if (window.DASAudio) DASAudio.sync(events);
   }
   function trigger(type) {
     var shipKind = null;
     if (type === "ship") { shipKind = Math.random() < 0.6 ? "transit" : "crossing"; setScale("min"); events = events.filter(function (e) { return e.type !== "ship"; }); spawnShip(shipKind); }
     else if (type === "whale") { setScale("sec"); spawnWhale(); }
     else if (type === "quake") { setScale("sec"); spawnQuake(); }
+    else if (type === "swell") { setScale("sec"); events = events.filter(function (e) { return e.type !== "swell"; }); spawnSwell(); }
+    else if (LAND[type]) { if (type !== "car") setScale("sec"); events = events.filter(function (e) { return e.type !== type; }); spawnLand(type); }
     setActive(shipKind === "crossing" ? "crossing" : type);
     cycleIdx = (cycle.indexOf(type) + 1) % cycle.length;
     lastAuto = t;
@@ -478,6 +598,14 @@
           if (reduceMotion) { warm(R); repaint(); draw(); }
         });
       });
+      document.querySelectorAll("[data-sound]").forEach(function (b) {
+        b.addEventListener("click", function () {
+          var type = b.getAttribute("data-sound"), on = b.getAttribute("aria-pressed") !== "true";
+          if (!window.DASAudio || !DASAudio.toggle(type, on)) return;
+          b.setAttribute("aria-pressed", String(on)); b.classList.toggle("on", on);
+          if (on && !events.some(function (e) { return e.type === type || (type === "ship" && e.type === "ship"); })) { trigger(type); if (reduceMotion) { warm(R); repaint(); draw(); } }
+        });
+      });
       document.querySelectorAll("[data-view]").forEach(function (b) {
         b.addEventListener("click", function () { setView(b.getAttribute("data-view")); });
       });
@@ -485,10 +613,11 @@
       if (reduce) { staticSnapshot(); return; }
       setActive("idle"); repaint(); draw();
       lastAuto = t - 120;
-      document.addEventListener("visibilitychange", syncLoop);
+      document.addEventListener("visibilitychange", function () { syncLoop(); if (window.DASAudio) DASAudio.pause(document.hidden || !visible); });
       if ("IntersectionObserver" in window) {
         new IntersectionObserver(function (es) {
           visible = es[es.length - 1].isIntersecting;
+          if (window.DASAudio) DASAudio.pause(!visible);
           scene.closest(".das-panel").classList.toggle("offscreen", !visible);
           syncLoop();
         }).observe(scene.closest(".das-panel"));

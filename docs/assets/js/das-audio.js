@@ -1,0 +1,168 @@
+/* Sonification for the DAS panel. Every sound feeds one shared mix: per-event gain, a mix bus that
+   scales with the number of active sounds, then a compressor and limiter, so several events merge
+   without clipping. Low and infrasonic signals are shifted up into the audible range. */
+(function () {
+  "use strict";
+  var AC = window.AudioContext || window.webkitAudioContext;
+  var ctx = null, bus, comp, master, noiseBuf = null;
+  var on = {}, voices = {}, seen = {}, paused = false;
+
+  function setup() {
+    if (ctx || !AC) return !!ctx;
+    ctx = new AC();
+    bus = ctx.createGain();
+    comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -20; comp.knee.value = 12; comp.ratio.value = 6; comp.attack.value = 0.004; comp.release.value = 0.2;
+    master = ctx.createGain(); master.gain.value = 0.7;
+    bus.connect(comp); comp.connect(master); master.connect(ctx.destination);
+    noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+    var d = noiseBuf.getChannelData(0);
+    for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    return true;
+  }
+  function now() { return ctx.currentTime; }
+  function noise() { var n = ctx.createBufferSource(); n.buffer = noiseBuf; n.loop = true; n.loopStart = Math.random(); return n; }
+  function filt(type, f, q) { var b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q || 0.7; return b; }
+  function chain(nodes) { for (var i = 0; i < nodes.length - 1; i++) nodes[i].connect(nodes[i + 1]); return nodes[nodes.length - 1]; }
+
+  /* one voice per event type: its gain is the only thing that touches the mix */
+  function voice(type) {
+    if (voices[type]) return voices[type];
+    var g = ctx.createGain(); g.gain.value = 0; g.connect(bus);
+    var v = { g: g, srcs: [], level: 0 };
+    voices[type] = v; remix();
+    return v;
+  }
+  function remix() {
+    var n = 0; for (var k in voices) if (voices[k].level > 0) n++;
+    bus.gain.setTargetAtTime(1 / Math.sqrt(Math.max(1, n)), now(), 0.08);
+  }
+  function setLevel(type, lv) {
+    var v = voices[type]; if (!v) return;
+    if (Math.abs(lv - v.level) < 0.01) return;
+    var was = v.level > 0; v.level = lv;
+    v.g.gain.setTargetAtTime(lv, now(), 0.12);
+    if (was !== lv > 0) remix();
+  }
+  function kill(type) {
+    var v = voices[type]; if (!v) return;
+    var t0 = now();
+    v.g.gain.setTargetAtTime(0, t0, 0.08);
+    v.srcs.forEach(function (n) { try { n.stop(t0 + 0.5); } catch (e) {} });
+    setTimeout(function () { v.g.disconnect(); }, 700);
+    delete voices[type]; remix();
+  }
+  /* continuous beds for moving or working sources */
+  function bed(type) {
+    var v = voice(type); if (v.srcs.length) return v;
+    var n, o, lfo, lg, out;
+    if (type === "ship") {
+      o = ctx.createOscillator(); o.type = "sawtooth"; o.frequency.value = 52;
+      var o2 = ctx.createOscillator(); o2.frequency.value = 104;
+      n = noise(); var nf = filt("lowpass", 260), ng = ctx.createGain(); ng.gain.value = 0.5;
+      var amp = ctx.createGain(); amp.gain.value = 0.5;
+      lfo = ctx.createOscillator(); lfo.frequency.value = 6.5; lg = ctx.createGain(); lg.gain.value = 0.3; chain([lfo, lg, amp.gain]);
+      var lp = filt("lowpass", 420); chain([o, lp]); o2.connect(lp); chain([n, nf, ng, lp]); chain([lp, amp, v.g]);
+      v.srcs = [o, o2, n, lfo];
+    } else if (type === "car" || type === "longboard") {
+      n = noise(); var bp = filt("bandpass", type === "car" ? 700 : 380, type === "car" ? 0.6 : 1.4), ga = ctx.createGain(); ga.gain.value = type === "car" ? 0.9 : 0.7;
+      chain([n, bp, ga, v.g]); v.srcs = [n];
+      if (type === "car") { o = ctx.createOscillator(); o.type = "sawtooth"; o.frequency.value = 38; var cf = filt("lowpass", 160), cg = ctx.createGain(); cg.gain.value = 0.35; chain([o, cf, cg, v.g]); v.srcs.push(o); }
+    } else if (type === "construction") {
+      o = ctx.createOscillator(); o.type = "sawtooth"; o.frequency.value = 72; var hf = filt("lowpass", 300), hg = ctx.createGain(); hg.gain.value = 0.25;
+      chain([o, hf, hg, v.g]); v.srcs = [o];
+    } else if (type === "swell") {
+      n = noise(); var sf = filt("lowpass", 700), sg = ctx.createGain(); sg.gain.value = 0.2;
+      lfo = ctx.createOscillator(); lfo.frequency.value = 0.1; lg = ctx.createGain(); lg.gain.value = 0.2; chain([lfo, lg, sg.gain]);
+      chain([n, sf, sg, v.g]); v.srcs = [n, lfo];
+    } else if (type === "cable") {
+      n = noise(); var kf = filt("bandpass", 1400, 2), kg = ctx.createGain(); kg.gain.value = 0.2;
+      lfo = ctx.createOscillator(); lfo.frequency.value = 0.9; lg = ctx.createGain(); lg.gain.value = 0.2; chain([lfo, lg, kg.gain]);
+      o = ctx.createOscillator(); o.frequency.value = 55; var og = ctx.createGain(); og.gain.value = 0.25; chain([lfo, og.gain]);
+      chain([n, kf, kg, v.g]); chain([o, og, v.g]); v.srcs = [n, lfo, o];
+    }
+    v.srcs.forEach(function (s) { s.start(); });
+    return v;
+  }
+  /* short one-off sounds, all routed through the event's voice */
+  function env(g, t0, a, peak, dec) { g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(peak, t0 + a); g.gain.exponentialRampToValueAtTime(0.0001, t0 + a + dec); }
+  function burst(type, f, q, kind, peak, dec, delay) {
+    var v = voice(type), t0 = now() + (delay || 0), n = noise(), b = filt(kind, f, q), g = ctx.createGain();
+    env(g, t0, 0.004, peak, dec); chain([n, b, g, v.g]); n.start(t0); n.stop(t0 + dec + 0.1);
+  }
+  function tone(type, f0, f1, peak, dur, wave, delay) {
+    var v = voice(type), t0 = now() + (delay || 0), o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = wave || "sine"; o.frequency.setValueAtTime(f0, t0); o.frequency.exponentialRampToValueAtTime(f1, t0 + dur);
+    g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(peak, t0 + Math.min(0.15, dur / 4)); g.gain.linearRampToValueAtTime(0, t0 + dur);
+    chain([o, g, v.g]); o.start(t0); o.stop(t0 + dur + 0.05);
+  }
+  function clang(type, base, peak) {
+    [1, 2.76, 5.4, 8.93].forEach(function (r, i) {
+      var v = voice(type), t0 = now(), o = ctx.createOscillator(), g = ctx.createGain();
+      o.frequency.value = base * r; env(g, t0, 0.002, peak / (i + 1), 0.9 / (1 + i * 0.5)); chain([o, g, v.g]); o.start(t0); o.stop(t0 + 1.2);
+    });
+  }
+  function thud(type, peak) { tone(type, 120, 45, peak, 0.12); burst(type, 220, 0.8, "lowpass", peak * 0.6, 0.08); }
+
+  function cue(ev, kind) {
+    var A = Math.min(1.5, ev.cueA || 0.6);
+    if (ev.type === "walk") thud("walk", 0.6 * A);
+    else if (ev.type === "run") thud("run", 0.75 * A);
+    else if (ev.type === "longboard") burst("longboard", 2500, 3, "bandpass", 0.5, 0.03);
+    else if (ev.type === "construction") { clang("construction", 310, 0.25); thud("construction", 0.6); }
+    else if (ev.type === "manhole") { clang("manhole", 190, 0.4 * A); thud("manhole", 0.6); }
+    else if (ev.type === "fence") for (var i = 0; i < 4; i++) burst("fence", 2800 + Math.random() * 1500, 6, "bandpass", 0.5, 0.06, i * 0.05 * Math.random() * 2);
+    else if (ev.type === "cable") burst("cable", 900, 2, "bandpass", 0.5, 0.05);
+  }
+
+  window.DASAudio = {
+    /* called from a click, so the browser lets the audio start */
+    toggle: function (type, want) {
+      if (!setup()) return false;
+      if (ctx.state === "suspended" && !paused) ctx.resume();
+      on[type] = want;
+      if (!want) kill(type);
+      return true;
+    },
+    pause: function (p) {
+      paused = p; if (!ctx) return;
+      if (p) ctx.suspend(); else if (Object.keys(on).some(function (k) { return on[k]; })) ctx.resume();
+    },
+    sync: function (events) {
+      if (!ctx) return;
+      for (var k in voices) if (!events.some(function (e) { return e.type === k; })) kill(k);
+    },
+    tick: function (events, t, scale) {
+      if (!ctx || paused) return;
+      var live = {};
+      events.forEach(function (ev) {
+        var type = ev.type; live[type] = 1;
+        if (!on[type]) { ev.cue = null; return; }
+        var tt = t - ev.t0, key = type + ev.t0;
+        if (type === "ship") {
+          bed("ship"); var near = 1 / (1 + Math.abs(ev.y) * 1.5);
+          setLevel("ship", 0.5 * near * Math.min(1, tt / 40 + 0.2));
+        } else if (type === "car" || type === "longboard" || type === "construction" || type === "swell" || type === "cable") {
+          bed(type);
+          var lv = type === "swell" ? 0.6 * Math.min(1, tt / 6, (ev.life - tt) / 6) : type === "cable" ? (tt < 7.5 ? 0.6 : 0) : 0.55;
+          setLevel(type, Math.max(0, lv));
+        } else { voice(type); setLevel(type, 0.8); }
+        if (ev.cue) { cue(ev, ev.cue); ev.cue = null; }
+        if (type === "fence" && ev.burst && tt < 8 && Math.random() < 0.3) burst("fence", 3000, 4, "bandpass", 0.25, 0.05);
+        if (type === "manhole" && tt > 1.2 && tt < 4.6 && Math.random() < 0.5) burst("manhole", 1800, 1.5, "bandpass", 0.18, 0.12);
+        var s = seen[key] || (seen[key] = {});
+        if (type === "whale") {
+          for (var c = 0; c < ev.calls; c++) {
+            var at = 0.4 + c * ev.every + ev.d / ev.c;
+            if (tt >= at && !s["c" + c]) { s["c" + c] = 1; tone("whale", 190, 140, 0.6, Math.max(0.8, ev.len * 0.8)); }
+          }
+        } else if (type === "quake") {
+          var rmin = Math.sqrt((ev.xe - 12) * (ev.xe - 12) + ev.yo * ev.yo), tS = 0.6 + rmin / ev.vs - rmin / ev.vp;
+          if (tt >= 0.6 && !s.p) { s.p = 1; burst("quake", 140, 0.7, "lowpass", 0.6, 1.6); tone("quake", 70, 45, 0.4, 1.5); }
+          if (tt >= tS && !s.s) { s.s = 1; burst("quake", 110, 0.7, "lowpass", 1.0, 4); tone("quake", 50, 32, 0.7, 4); }
+        }
+      });
+      for (var k in voices) if (!live[k]) kill(k);
+    }
+  };
+})();

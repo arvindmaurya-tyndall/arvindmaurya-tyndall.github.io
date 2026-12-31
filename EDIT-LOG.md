@@ -99,3 +99,8 @@ The labs come from the affiliations on joint papers and patents. Names link to G
 - v31 build (DAS section demo, slower profile scan): one local Lighthouse run gave mobile 96 / 100 / 100 / 100 and desktop 99 / 100 / 100 / 100. On wide screens the DAS section sits close to the first screen, so demos.js now loads early there; on phones it still loads on scroll.
 - Reduced motion: when the device has animations switched off (Windows "Animation effects", macOS and iOS "Reduce motion"), the simulations show still frames. A "Play animations" button then appears in the hero panel and starts them for that browser tab (kept in sessionStorage, no cookie). It is hidden on devices with animations on.
 - Tested in Chromium and Firefox at 1280, 820, 390 and 320 px. Safari could not be tested in the build environment.
+
+## DAS panel: all lab event types with sound (das.js v43, das-audio.js v43, site.css v42)
+- Events: subsea ship, whale call, earthquake, swell; onshore car, walking, running, longboard, fence climbing, cable handling, manhole, construction. Several can run at once.
+- Channels are non-uniform: 60 onshore (about 17 m) and 180 subsea (about 61 m), so the road strip is a quarter of the width.
+- Each event has a sound toggle. All sounds go through one mix bus (gain 1/sqrt(active voices)) and a compressor, so overlapping sounds merge without clipping. Audio starts only from a click and pauses when the panel is off screen.
