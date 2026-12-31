@@ -9,6 +9,7 @@ This is a record for future edits. The live site is https://arvindmaurya-tyndall
 - Demo captions are generic. They don't cite a paper or author ("Maurya et al." and similar). They describe the physics and give the numbers.
 - Don't copy figures from IEEE all-rights-reserved papers, such as the JLT 2026 pulse patch paper, onto the site.
 - CV sync: the CV is served at docs/cv/Arvind-Kumar-Maurya-CV.pdf, built from 'Arvind Kumar Maurya CV 2026-12.docx' in the Arvind CV folder. Any change to publications, patents, positions, awards or service in content.js must also go into the CV docx, be re-exported to PDF and copied here in the same commit. The CV shows the Tyndall email only.
+- 31 Dec 2026: removed from the CV PDF only, because the docx was not reachable: the ISRO project demonstration bullet, the MSc project and supervisor details, and the Yokohama National University collaboration bullet. Make the same three removals in the docx before the next re-export. The Yokohama collaboration stays on the website.
 - Writing style: plain and direct, no em dashes, sentence-case headings. No AI credits on the site.
 
 ## Collaborations section
