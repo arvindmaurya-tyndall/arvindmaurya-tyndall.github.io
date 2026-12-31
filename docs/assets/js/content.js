@@ -698,7 +698,7 @@ window.SITE_CONTENT = {
   "address": "Tyndall National Institute, University College Cork, Ireland",
   "links": [
    {
-    "label": "CV (PDF)",
+    "label": "CV",
     "url": "https://arvindmaurya-tyndall.github.io/cv/Arvind-Kumar-Maurya-CV.pdf"
    },
    {
