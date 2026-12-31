@@ -395,9 +395,9 @@
         g.beginPath(); g.moveTo(bx + 16 * s * sc, by); g.lineTo(bx + 26 * s * sc, by - 6 * s * sc); g.lineTo(bx + 26 * s * sc, by + 6 * s * sc); g.closePath(); g.fill();
         if (ev.type === "dolphin") { g.strokeStyle = "rgba(79,209,224,.6)"; g.lineWidth = s; for (var cc = 1; cc <= 3; cc++) { g.beginPath(); g.arc(bx - 9 * s, by, ((performance.now() / 20 + cc * 6) % 18) * s, 0.7 * Math.PI, 1.3 * Math.PI); g.stroke(); } }
       } else if (ev.type === "airgun") {
-        var gx = ev.xe < 0 ? px(W, 0.3) + 20 * s : W - 30 * s;
+        var gx = ev.xe < 0 ? px(W, ON) + 34 * s : W - 30 * s;
         g.fillStyle = "rgba(230,237,246,.55)"; g.fillRect(gx - 10 * s, seaY - 5 * s, 20 * s, 5 * s);
-        g.fillStyle = "rgba(230,237,246,.7)"; g.font = (9 * s) + "px PlexMono, monospace"; g.fillText("survey " + Math.round(Math.hypot(ev.yo, 20)) + " km", gx - 30 * s, seaY - 9 * s);
+        g.fillStyle = "rgba(230,237,246,.7)"; g.font = (9 * s) + "px PlexMono, monospace"; g.textAlign = ev.xe < 0 ? "left" : "right"; g.fillText("survey " + Math.round(Math.hypot(ev.yo, 20)) + " km away", ev.xe < 0 ? gx - 10 * s : gx + 10 * s, seaY - 9 * s); g.textAlign = "left";
         var ag = (tt - 0.4) % ev.every; if (ag > 0 && ag < 1.5) { g.strokeStyle = "rgba(255,176,72," + (0.7 * (1 - ag / 1.5)).toFixed(2) + ")"; g.beginPath(); g.arc(gx, seaY + 4 * s, (4 + ag * 40) * s, 0, Math.PI); g.stroke(); }
       } else if (ev.type === "trawl") {
         var tx = px(W, ev.s), ty = bedY(ev.s) - 2 * s;
