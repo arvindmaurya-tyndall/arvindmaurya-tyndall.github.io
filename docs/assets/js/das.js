@@ -49,7 +49,7 @@
   }
   function buildLuts() {
     lutS = ramp([[0, [214, 250, 255]], [0.15, [79, 209, 224]], [0.4, [10, 40, 60]], [0.5, [5, 12, 23]], [0.6, [70, 40, 10]], [0.85, [255, 176, 72]], [1, [255, 236, 200]]]);
-    lutZ = ramp([[0, [5, 12, 23]], [0.3, [9, 24, 40]], [0.5, [18, 48, 66]], [0.62, [40, 70, 84]], [0.72, [120, 66, 46]], [0.84, [214, 110, 72]], [0.93, [246, 150, 78]], [1, [255, 176, 72]]]); // dark sea to amber, matching the strain view
+    lutZ = ramp([[0, [68, 1, 84]], [0.13, [71, 44, 122]], [0.25, [59, 82, 139]], [0.38, [44, 113, 142]], [0.5, [33, 145, 140]], [0.63, [39, 173, 129]], [0.75, [92, 200, 99]], [0.88, [170, 220, 50]], [1, [253, 231, 37]]]); // viridis
   }
   /* cable coupling: smooth variation plus a few poorly coupled or noisy channels */
   function buildCoupling() {
@@ -191,17 +191,19 @@
     track();
     // Circular history: write the newest row without shifting two full float buffers.
     head = (head + R - 1) % R;
-    vBuf.set(vRow, head * N); zBuf.set(zAv, head * N); rowDt[head] = dt(); rowMark[head] = 0;
+    vBuf.set(vRow, head * N); zBuf.set(zRow, head * N); rowDt[head] = dt(); rowMark[head] = 0;
     if (!batch) {
       img.data.copyWithin(N * 4, 0, (R - 1) * N * 4);
       paintRow(0);
     }
     for (var i = 0; i < N; i++) glow[i] = Math.max(glow[i] * 0.9, Math.min(1, (view === "detect" ? (zAv[i] - 2) / 3 : Math.abs(vRow[i]) * 2.2 - 0.25)));
   }
+  // detection colours: quiet cable sits at one even indigo, only clear detections rise to green and yellow
+  function zCol(z) { var q = Math.max(0, Math.min(1, (z + 1.5) / 3.5)), f = Math.max(0, Math.min(1, (z - 2) / 3.5)); return Math.round(255 * Math.min(1, 0.05 + 0.1 * q + 0.85 * Math.pow(f, 1.2))) * 3; }
   function paintRow(r) {
     var d = img.data, o = ((head + r) % R) * N;
     for (var i = 0; i < N; i++) {
-      var k = view === "detect" ? Math.max(0, Math.min(255, Math.round((zBuf[o + i] + 0.5) / 5 * 255))) * 3 : Math.max(0, Math.min(255, Math.round(127.5 + vBuf[o + i] / 0.7 * 127.5))) * 3;
+      var k = view === "detect" ? zCol(zBuf[o + i]) : Math.max(0, Math.min(255, Math.round(127.5 + vBuf[o + i] / 0.7 * 127.5))) * 3;
       var lut = view === "detect" ? lutZ : lutS, p = (r * N + i) * 4;
       d[p] = lut[k]; d[p + 1] = lut[k + 1]; d[p + 2] = lut[k + 2]; d[p + 3] = 255;
     }
@@ -352,9 +354,9 @@
     // colour bar
     var bw = 74 * s, bh = 6 * s, bx = x1 - bw - 4 * s, by = H - 18 * s, lut = view === "detect" ? lutZ : lutS;
     g.fillStyle = "rgba(13,10,18,.75)"; g.fillRect(bx - 34 * s, by - 13 * s, bw + 38 * s, 30 * s);
-    for (var k = 0; k < bw; k++) { var c = Math.round(k / bw * 255) * 3; g.fillStyle = "rgb(" + lut[c] + "," + lut[c + 1] + "," + lut[c + 2] + ")"; g.fillRect(bx + k, by, 1, bh); }
+    for (var k = 0; k < bw; k++) { var c = view === "detect" ? zCol(k / bw * 5) : Math.round(k / bw * 255) * 3; g.fillStyle = "rgb(" + lut[c] + "," + lut[c + 1] + "," + lut[c + 2] + ")"; g.fillRect(bx + k, by, 1, bh); }
     g.fillStyle = "rgba(230,237,246,.7)"; g.font = (8.5 * s) + "px PlexMono, monospace";
-    if (view === "detect") { g.fillText("z avg", bx - 32 * s, by + 6 * s); g.fillText("0", bx, by - 3 * s); g.textAlign = "right"; g.fillText("4.5", bx + bw, by - 3 * s); }
+    if (view === "detect") { g.fillText("z", bx - 32 * s, by + 6 * s); g.fillText("0", bx, by - 3 * s); g.textAlign = "right"; g.fillText("5", bx + bw, by - 3 * s); }
     else { g.fillText("strain", bx - 32 * s, by + 6 * s); g.fillText("-", bx, by - 3 * s); g.textAlign = "right"; g.fillText("+", bx + bw, by - 3 * s); }
     g.textAlign = "left";
   }
